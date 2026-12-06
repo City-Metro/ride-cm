@@ -15,6 +15,9 @@ function toggleDropdown(btn){
 document.addEventListener('click', e=>{
   if(!e.target.closest('.nav-dropdown')) document.querySelectorAll('.nav-dropdown.open').forEach(d=>d.classList.remove('open'));
 });
+function toggleMobileNav(){
+  document.getElementById('mobileNavPanel').classList.toggle('open');
+}
 </script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -40,6 +43,29 @@ document.addEventListener('click', e=>{
   .hdr-admin:hover{color:#1a1a1a}
   .contact-btn{background:#0f172a;color:#fff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 22px;border-radius:999px;transition:background .15s;white-space:nowrap}
   .contact-btn:hover{background:#1e293b}
+  .hdr-hamburger{display:none;background:none;border:none;cursor:pointer;padding:6px;flex-direction:column;gap:5px;justify-self:end}
+  .hdr-hamburger span{display:block;width:24px;height:2px;background:#16213e;border-radius:2px}
+
+  /* MOBILE NAV */
+  .mobile-nav-panel{display:none;background:#fff;border-bottom:1px solid #e5e7eb;padding:8px 16px 16px}
+  .mobile-nav-panel.open{display:block}
+  .mobile-nav-panel .nav-link{font-size:16px;padding:12px 4px;width:100%;justify-content:space-between}
+  .mobile-nav-panel .nav-dropdown{width:100%}
+  .mobile-nav-panel .nav-dd-menu{position:static;box-shadow:none;display:none;padding-left:14px;min-width:0;width:100%}
+  .mobile-nav-panel .nav-dropdown.open .nav-dd-menu{display:block}
+  .mobile-nav-panel .nav-dd-menu a{padding:10px 14px;font-size:15px}
+  .mobile-nav-panel hr{border:none;border-top:1px solid #e5e7eb;margin:10px 0}
+  .mobile-nav-panel .mobile-extra{display:flex;flex-direction:column;gap:10px;padding-top:6px}
+  .mobile-nav-panel .contact-btn{text-align:center}
+
+  @media(max-width:768px){
+    header{display:flex;justify-content:space-between;align-items:center}
+    .hdr-nav{display:none}
+    .hdr-right .hdr-updated,.hdr-right .hdr-admin,.hdr-right .contact-btn{display:none}
+    .hdr-hamburger{display:flex}
+    .hdr-logo-text{font-size:16px}
+  }
+
   .back-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 20px}
   .back-link{font-size:14px;color:#3b82f6;text-decoration:none}
   .back-link:hover{text-decoration:underline}
@@ -136,10 +162,56 @@ document.addEventListener('click', e=>{
   </nav>
   <div class="hdr-right">
     <span class="hdr-updated" id="lastUpdated"></span>
-    <a href="admin.html" class="hdr-admin">Admin</a>
+    <a href="../portal.html" class="hdr-admin">Notifications</a>
+    <a href="../admin.html" class="hdr-admin">Admin</a>
     <a href="#" class="contact-btn">Contact Us</a>
+    <button class="hdr-hamburger" onclick="toggleMobileNav()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
   </div>
 </header>
+
+<div class="mobile-nav-panel" id="mobileNavPanel">
+  <a href="https://citymetro.xyz" class="nav-link">Home</a>
+  <div class="nav-dropdown">
+    <button class="nav-link" onclick="toggleDropdown(this)">About <span class="dd-arrow">⌄</span></button>
+    <div class="nav-dd-menu">
+      <a href="https://citymetro.xyz/contact">Contact</a>
+      <a href="https://citymetro.xyz/rail-and-bus-lines/">Rail and Bus Lines</a>
+      <a href="https://shop.citymetro.xyz">City Metro Shop</a>
+      <a href="https://citymetro.xyz/transit-museum">Transit Museum</a>
+      <a href="https://support.citymetro.xyz">City Metro Support</a>
+      <a href="#">Republic State Railways</a>
+      <a href="https://metrolink.citymetro.xyz">City MetroLink</a>
+      <a href="https://citymetro.xyz/advertising-sponsorships-filming">Advertising, Sponsorships &amp; Filming</a>
+    </div>
+  </div>
+  <a href="https://citymetro.xyz/fares" class="nav-link">Fares</a>
+  <div class="nav-dropdown">
+    <button class="nav-link" onclick="toggleDropdown(this)">Ride <span class="dd-arrow">⌄</span></button>
+    <div class="nav-dd-menu">
+      <a href="https://livearrivals.citymetro.xyz">Arrivals</a>
+      <a href="https://map.citymetro.xyz">Metro Map</a>
+      <a href="https://trip-planner.citymetro.xyz">Trip Planner</a>
+      <a href="/">Transit Alerts</a>
+    </div>
+  </div>
+  <div class="nav-dropdown">
+    <button class="nav-link" onclick="toggleDropdown(this)">Safety <span class="dd-arrow">⌄</span></button>
+    <div class="nav-dd-menu">
+      <a href="https://police.citymetro.xyz">Transit Police</a>
+      <a href="https://lcpolice.wordpress.com/">Lego City Police</a>
+      <a href="https://lcsdonline.wordpress.com/">LCSD</a>
+    </div>
+  </div>
+  <hr>
+  <div class="mobile-extra">
+    <a href="../portal.html" class="hdr-admin" style="text-align:center">Notifications</a>
+    <a href="../admin.html" class="hdr-admin" style="text-align:center">Admin</a>
+    <a href="#" class="contact-btn">Contact Us</a>
+  </div>
+</div>
+
 <div class="back-bar">
   <a href="../index.html" class="back-link">‹ Back to Alerts</a>
 </div>
