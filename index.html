@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>City Metro — Alerts</title>
+<link rel="alternate" type="application/rss+xml" title="City Metro Alerts" href="https://api.alerts.citymetro.xyz/rss.xml">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>
   // Worker URL - trailing slash is removed automatically
@@ -211,27 +212,23 @@
       <button class="nav-link" onclick="toggleDropdown(this)">About <span class="dd-arrow">⌄</span></button>
       <div class="nav-dd-menu">
         <a href="https://citymetro.xyz/contact">Contact</a>
-        <a href="https://citymetro.xyz/lines/">Rail and Bus Lines</a>
+        <a href="https://citymetro.xyz/rail-and-bus-lines/">Rail and Bus Lines</a>
         <a href="https://shop.citymetro.xyz">City Metro Shop</a>
-        <a href="https://citymetro.xyz/transit-museum">Museum</a>
-        <a href="https://support.citymetro.xyz">Support</a>
-        <a href="https://rsr.citymetro.xyz">Republic State Railways</a>
+        <a href="https://citymetro.xyz/transit-museum">Transit Museum</a>
+        <a href="https://support.citymetro.xyz">City Metro Support</a>
+        <a href="#">Republic State Railways</a>
         <a href="https://metrolink.citymetro.xyz">City MetroLink</a>
-        <a href="https://status.citymetro.xyz">Web Service Status</a>
-        <a href="https://police.citymetro.xyz/customercodeofconduct.pdf">Customer Code of Conduct</a>
-        <a href="https://citymetro.xyz/contact">Contact</a>
+        <a href="https://citymetro.xyz/advertising-sponsorships-filming">Advertising, Sponsorships &amp; Filming</a>
       </div>
     </div>
     <a href="https://citymetro.xyz/fares" class="nav-link">Fares</a>
     <div class="nav-dropdown">
       <button class="nav-link" onclick="toggleDropdown(this)">Ride <span class="dd-arrow">⌄</span></button>
       <div class="nav-dd-menu">
-        <a href="https://citymetro.xyz/rail">Rail</a>
-        <a href="https://citymetro.xyz/bus">Rail</a>
-        <a href="https://trip-planner.citymetro.xyz">Trip Planner</a>
+        <a href="https://livearrivals.citymetro.xyz">Arrivals</a>
         <a href="https://map.citymetro.xyz">Metro Map</a>
-        <a href="/">Alerts</a>
-        <a href="https://auth.citymetro.xyz">Single Sign-On</a>
+        <a href="https://trip-planner.citymetro.xyz">Trip Planner</a>
+        <a href="/">Transit Alerts</a>
       </div>
     </div>
     <div class="nav-dropdown">
@@ -247,7 +244,7 @@
     <span class="hdr-updated" id="lastUpdated"></span>
     <a href="portal.html" class="hdr-admin">Notifications</a>
     <a href="admin.html" class="hdr-admin">Admin</a>
-    <a href="https://support.citymetro.xyz" class="contact-btn">Contact Us</a>
+    <a href="#" class="contact-btn">Contact Us</a>
     <button class="hdr-hamburger" onclick="toggleMobileNav()" aria-label="Menu">
       <span></span><span></span><span></span>
     </button>
