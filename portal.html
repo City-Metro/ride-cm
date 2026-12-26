@@ -335,6 +335,17 @@
       </div>
     </div>
 
+    <div class="section">
+      <div class="section-hdr"><span class="section-hdr-icon">🔔</span><span class="section-hdr-title">Mobile app notifications</span></div>
+      <div class="sms-body">
+        <div id="appDevices" class="sms-note">Loading…</div>
+        <div class="sms-note">These choices are only for phone notifications. Your email choices above are separate.</div>
+        <div id="appLines"></div>
+        <button class="sub-btn" id="appSaveBtn">Save app settings</button>
+        <button class="sub-btn" id="appOffBtn" hidden>Turn off on all my devices</button>
+      </div>
+    </div>
+
     <div class="section" id="smsSection" hidden>
       <div class="section-hdr"><span class="section-hdr-icon">📱</span><span class="section-hdr-title">Text alerts</span></div>
       <div class="sms-body">
@@ -525,7 +536,7 @@
     if (!confirm('Stop all City Metro alert emails?')) return;
     try {
       await MetroAuth.api('/api/subscription', 'DELETE');
-      await MetroAuth.api('/api/sms', 'DELETE');
+      if (sms.enabled !== false) await MetroAuth.api('/api/sms', 'DELETE');
       sms.ending = null; sms.pending = false;
       subscribed = false;
       sel.all = false; sel.lines.clear(); sel.stations.clear();
@@ -568,6 +579,44 @@
     msg('', 'Text alerts are off.');
   }));
 
+  // ── mobile app notifications ──────────────────────────────
+  const appBox = () => [...$('appLines').querySelectorAll('input')];
+  function renderApp(r) {
+    $('appDevices').textContent = r.devices
+      ? `Notifications are on for ${r.devices} device${r.devices === 1 ? '' : 's'}.`
+      : 'No devices yet. Open the City Metro app on your phone, sign in, and turn on notifications.';
+    $('appOffBtn').hidden = !r.devices;
+  }
+  async function loadApp() {
+    try {
+      const [r, lines] = await Promise.all([MetroAuth.api('/api/push/prefs'), MetroAuth.api('/api/lines')]);
+      $('appLines').replaceChildren(...[{ id: '*', name: 'All lines' }, ...lines].map(l => {
+        const label = document.createElement('label');
+        const input = Object.assign(document.createElement('input'), { type: 'checkbox', value: l.id,
+          checked: l.id === '*' ? r.all : r.all || r.lines.includes(l.id) });
+        input.onchange = () => {
+          if (l.id === '*') appBox().forEach(c => { c.checked = input.checked; });
+          else if (!input.checked) appBox()[0].checked = false;
+        };
+        label.append(input, ' ' + l.name);
+        return label;
+      }));
+      renderApp(r);
+    } catch (e) { $('appDevices').textContent = 'App settings are unavailable right now.'; console.warn(e); }
+  }
+  $('appSaveBtn').addEventListener('click', async () => {
+    try {
+      const boxes = appBox(), all = !!boxes[0]?.checked;
+      renderApp(await MetroAuth.api('/api/push/prefs', 'PUT',
+        { all, lines: all ? [] : boxes.slice(1).filter(c => c.checked).map(c => c.value) }));
+      msg('ok', 'App notification settings saved.');
+    } catch (e) { handleError(e); }
+  });
+  $('appOffBtn').addEventListener('click', async () => {
+    try { await MetroAuth.api('/api/push/prefs', 'DELETE'); renderApp({ devices: 0 }); msg('', 'App notifications are off.'); }
+    catch (e) { handleError(e); }
+  });
+
   function handleError(e) {
     if (e.code === 'AUTH') { showSignedOut(); msg('err', e.message); return; }
     msg('err', e.message);
@@ -596,6 +645,7 @@
       }
       try { Object.assign(sms, await MetroAuth.api('/api/sms')); } catch (e) { console.warn(e); }
       showSignedIn();
+      loadApp();
       if (!me.email) msg('err', 'Your account has no email address. Add one in your City Metro account settings, then reload this page.');
     } catch (e) {
       handleError(e);
