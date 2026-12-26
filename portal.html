@@ -154,6 +154,12 @@
   .sub-btn.ghost{background:transparent;border:1px solid #475569;color:#fca5a5}
   .sub-btn.ghost:hover{background:#1e293b}
 
+  .sms-body{padding:16px 18px;font-size:14px;line-height:1.5;display:grid;gap:12px}
+  .sms-body input[type=tel],.sms-body input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;width:100%;max-width:280px}
+  .sms-body label{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#475569}
+  .sms-body .sub-btn{justify-self:start}
+  .sms-note{font-size:13px;color:#64748b}
+
   footer{text-align:center;font-size:12px;color:#94a3b8;padding:16px;border-top:1px solid #e2e8f0}
 
   @media(max-width:600px){
@@ -271,7 +277,7 @@
   <!-- Signed out -->
   <div class="subscribe-box" id="signedOut" hidden>
     <div class="sub-title">Get alerts for the lines you ride</div>
-    <div class="sub-desc">Sign in with your City Metro account, then choose the lines and stations you want emails about.</div>
+    <div class="sub-desc">Sign in with your City Metro account, then choose the lines and stations you want email or text alerts about.</div>
     <div class="sub-actions"><button class="sub-btn" id="signInBtn">Sign in</button></div>
   </div>
 
@@ -326,6 +332,28 @@
       <div class="sub-actions">
         <button class="sub-btn" id="saveBtn">Start alerts</button>
         <button class="sub-btn ghost" id="unsubBtn" hidden>Unsubscribe from all alerts</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hdr"><span class="section-hdr-icon">📱</span><span class="section-hdr-title">Text alerts</span></div>
+      <div class="sms-body">
+        <div class="sms-note">Texts come from a <strong>shared phone number</strong> run by our texting provider, so the number may vary. Every message starts with “City Metro Transit:”. You only get new incidents, a heads-up shortly before maintenance, and when things are resolved. US and Canada only. Message and data rates may apply. Reply STOP to opt out, START to resume.</div>
+        <div id="smsNeedSave">Save your line and station choices above first. Texts follow the same choices.</div>
+        <div id="smsAdd" class="sms-body" style="padding:0" hidden>
+          <input type="tel" id="smsPhone" autocomplete="tel" placeholder="Mobile number" aria-label="Mobile number">
+          <label><input type="checkbox" id="smsConsent"> I agree to receive City Metro Transit alert texts at this number.</label>
+          <button class="sub-btn" id="smsSendBtn">Text me a code</button>
+        </div>
+        <div id="smsVerify" class="sms-body" style="padding:0" hidden>
+          <input type="text" id="smsCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Verification code">
+          <button class="sub-btn" id="smsVerifyBtn">Verify number</button>
+        </div>
+        <div id="smsOn" class="sms-body" style="padding:0" hidden>
+          <div>Texts are on for the number ending in <strong id="smsEnding"></strong>.</div>
+          <button class="sub-btn" id="smsRemoveBtn">Stop texts</button>
+        </div>
+        <div class="sms-note" id="smsUsage"></div>
       </div>
     </div>
 
@@ -449,6 +477,7 @@
     $('saveBtn').disabled = nothing;
     $('saveBtn').textContent = subscribed ? 'Save changes' : 'Start alerts';
     $('unsubBtn').hidden = !subscribed;
+    renderSms();
   }
 
   // ── interaction ───────────────────────────────────────────
@@ -492,15 +521,50 @@
   });
 
   $('unsubBtn').addEventListener('click', async () => {
-    if (!confirm('Stop all City Metro alert emails?')) return;
+    if (!confirm('Stop all City Metro alert emails and texts?')) return;
     try {
       await MetroAuth.api('/api/subscription', 'DELETE');
+      await MetroAuth.api('/api/sms', 'DELETE');
+      sms.ending = null; sms.pending = false;
       subscribed = false;
       sel.all = false; sel.lines.clear(); sel.stations.clear();
       msg('', 'You are unsubscribed. Pick lines or stations any time to turn alerts back on.');
     } catch (e) { handleError(e); }
     render();
   });
+
+  // ── text alerts ───────────────────────────────────────────
+  const sms = { ending: null, pending: false };
+  function renderSms() {
+    $('smsNeedSave').hidden = subscribed || !!sms.ending;
+    $('smsAdd').hidden = !subscribed || !!sms.ending;
+    $('smsVerify').hidden = !subscribed || !!sms.ending || !sms.pending;
+    $('smsOn').hidden = !sms.ending;
+    $('smsEnding').textContent = sms.ending || '';
+    $('smsSendBtn').textContent = sms.pending ? 'Send a new code' : 'Text me a code';
+    $('smsUsage').textContent = sms.limit ? `Admin: ${sms.used} of ${sms.limit} texts used this month.` : '';
+  }
+  async function smsAction(btn, work) {
+    btn.disabled = true;
+    try { await work(); } catch (e) { handleError(e); }
+    btn.disabled = false;
+    renderSms();
+  }
+  $('smsSendBtn').addEventListener('click', e => smsAction(e.target, async () => {
+    await MetroAuth.api('/api/sms/start', 'POST', { phone: $('smsPhone').value, consent: $('smsConsent').checked });
+    sms.pending = true;
+    msg('ok', 'Code sent. Enter it under Text alerts.');
+  }));
+  $('smsVerifyBtn').addEventListener('click', e => smsAction(e.target, async () => {
+    const r = await MetroAuth.api('/api/sms/verify', 'POST', { code: $('smsCode').value });
+    sms.ending = r.ending; sms.pending = false; $('smsCode').value = '';
+    msg('ok', r.confirmed ? 'Number verified. A confirmation text is on its way.' : 'Number verified and texts are on.');
+  }));
+  $('smsRemoveBtn').addEventListener('click', e => smsAction(e.target, async () => {
+    await MetroAuth.api('/api/sms', 'DELETE');
+    sms.ending = null;
+    msg('', 'Text alerts are off.');
+  }));
 
   function handleError(e) {
     if (e.code === 'AUTH') { showSignedOut(); msg('err', e.message); return; }
@@ -528,6 +592,7 @@
         me.subscription.lines.forEach(id => sel.lines.add(id));
         me.subscription.stations.forEach(s => sel.stations.add(s));
       }
+      try { Object.assign(sms, await MetroAuth.api('/api/sms')); } catch (e) { console.warn(e); }
       showSignedIn();
       if (!me.email) msg('err', 'Your account has no email address. Add one in your City Metro account settings, then reload this page.');
     } catch (e) {
