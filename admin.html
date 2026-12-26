@@ -1364,7 +1364,7 @@ async function saveSubscriber() {
     if (box.value.trim() !== (box.dataset.saved || '')) {
       try {
         const r = await api('/api/sms/admin', 'PUT', { id: saved.id, phone: box.value.trim() });
-        if (r.confirmed === false) toast('Number added, but the confirmation text did not send', 'error');
+        if (r.confirmed === false) alert('Number saved, but the confirmation text did not send.\n\n' + (r.reason || 'No reason returned. Deploy the latest worker.js.'));
       } catch (e) { toast('Subscriber saved, but not the number: ' + e.message, 'error'); }
     }
     closeModal('subscriberModal');
