@@ -277,7 +277,7 @@
   <!-- Signed out -->
   <div class="subscribe-box" id="signedOut" hidden>
     <div class="sub-title">Get alerts for the lines you ride</div>
-    <div class="sub-desc">Sign in with your City Metro account, then choose the lines and stations you want email or text alerts about.</div>
+    <div class="sub-desc">Sign in with your City Metro account, then choose the lines and stations you want email alerts about.</div>
     <div class="sub-actions"><button class="sub-btn" id="signInBtn">Sign in</button></div>
   </div>
 
@@ -335,7 +335,7 @@
       </div>
     </div>
 
-    <div class="section">
+    <div class="section" id="smsSection" hidden>
       <div class="section-hdr"><span class="section-hdr-icon">📱</span><span class="section-hdr-title">Text alerts</span></div>
       <div class="sms-body">
         <div class="sms-note">Texts come from City Metro’s alert number. Every message starts with “City Metro Transit:”. You only get new incidents, a heads-up shortly before maintenance, and when things are resolved. US and Canada only. Message and data rates may apply. Reply STOP to opt out, START to resume.</div>
@@ -522,7 +522,7 @@
   });
 
   $('unsubBtn').addEventListener('click', async () => {
-    if (!confirm('Stop all City Metro alert emails and texts?')) return;
+    if (!confirm('Stop all City Metro alert emails?')) return;
     try {
       await MetroAuth.api('/api/subscription', 'DELETE');
       await MetroAuth.api('/api/sms', 'DELETE');
@@ -535,8 +535,9 @@
   });
 
   // ── text alerts ───────────────────────────────────────────
-  const sms = { ending: null, pending: false };
+  const sms = { pending: false };
   function renderSms() {
+    $('smsSection').hidden = sms.enabled === false || !('ending' in sms);
     $('smsNeedSave').hidden = subscribed || !!sms.ending;
     $('smsAdd').hidden = !subscribed || !!sms.ending;
     $('smsVerify').hidden = !subscribed || !!sms.ending || !sms.pending;
