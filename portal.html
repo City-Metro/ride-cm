@@ -341,7 +341,8 @@
         <div class="sms-note">Texts come from a <strong>shared phone number</strong> run by our texting provider, so the number may vary. Every message starts with “City Metro Transit:”. You only get new incidents, a heads-up shortly before maintenance, and when things are resolved. US and Canada only. Message and data rates may apply. Reply STOP to opt out, START to resume.</div>
         <div id="smsNeedSave">Save your line and station choices above first. Texts follow the same choices.</div>
         <div id="smsAdd" class="sms-body" style="padding:0" hidden>
-          <input type="tel" id="smsPhone" autocomplete="tel" placeholder="Mobile number" aria-label="Mobile number">
+          <input type="tel" id="smsPhone" autocomplete="tel" placeholder="+1 415 555 0123" aria-label="Mobile number with country code">
+          <div class="sms-note">Include the country code: <strong>+1</strong> for US and Canada, then your area code and number.</div>
           <label><input type="checkbox" id="smsConsent"> I agree to receive City Metro Transit alert texts at this number.</label>
           <button class="sub-btn" id="smsSendBtn">Text me a code</button>
         </div>
