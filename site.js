@@ -28,9 +28,10 @@ const SITE_MENU = [
   ]},
   { label: 'Safety', links: [
     ['Transit Police', 'https://police.citymetro.xyz'],
-    ['Lego City Police', 'https://lcpolice.wordpress.com/'],
-    ["Lego City County Sheriff's Department", 'https://lcsdonline.wordpress.com/'],
+    ['Lego City Police', 'https://lccity.republicstates.xyz/police/home'],
+    ["Lego City County Sheriff's Department", 'https://lccounty.republicstates.xyz/sheriff/home'],
   ]},
+ { label: 'Portal', url: '/portal' },
 ];
 const SITE_CONTACT = { label: 'Contact Us', url: 'https://citymetro.xyz/contact' };
 const SITE_LOGO = '/logo.png';
