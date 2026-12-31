@@ -1,145 +1,527 @@
-// ─────────────────────────────────────────────────────────────────────────────
-//  City Metro - shared header, menu and announcement bar for every public page.
-//  EDIT YOUR LINKS BELOW. Nothing else in this file needs to change.
-//
-//  A plain link:  { label: 'Home', url: 'https://...' }
-//  A dropdown:    { label: 'Ride', links: [ ['Name', 'https://...'], ... ] }
-// ─────────────────────────────────────────────────────────────────────────────
-const SITE_MENU = [
-  { label: 'Home', url: 'https://citymetro.xyz' },
-  { label: 'About', links: [
-    ['Contact', 'https://citymetro.xyz/contact'],
-    ['Rail and Bus Lines', 'https://citymetro.xyz/lines/'],
-    ['City Metro Shop', 'https://shop.citymetro.xyz'],
-    ['Transit Museum', 'https://citymetro.xyz/transit-museum'],
-    ['City Metro Support', 'https://support.citymetro.xyz'],
-    ['Republic State Railways', 'https://rsr.citymetro.xyz'],
-    ['City MetroLink', 'https://metrolink.citymetro.xyz'],
-  ]},
-  { label: 'Fares', links: [
-    ['Fares', 'https://citymetro.xyz/fares'],
-    ['myBrickPass', 'https://mybrickpass.citymetro.xyz,
-  ]},
-  { label: 'Ride', links: [
-    ['Metro Map', 'https://map.citymetro.xyz'],
-    ['Trip Planner', 'https://trip-planner.citymetro.xyz'],
-    ['Transit Alerts', '/'],
-  ]},
-  { label: 'Safety', links: [
-    ['Transit Police', 'https://police.citymetro.xyz'],
-    ['Lego City Police', 'https://lccity.republicstates.xyz/police/home'],
-    ["Lego City County Sheriff's Department", 'https://lccounty.republicstates.xyz/sheriff/home'],
-  ]},
- { label: 'Portal', url: '/portal' },
-];
-const SITE_CONTACT = { label: 'Contact Us', url: 'https://citymetro.xyz/contact' };
-const SITE_LOGO = '/logo.png';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>City Metro — Alert Notifications</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  // Worker URL - trailing slash is removed automatically
+  const API_BASE = 'https://api.alerts.citymetro.xyz'.replace(/\/+$/, '');
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  Below here runs the header. Also provides siteEsc() and siteLineBadges().
-// ─────────────────────────────────────────────────────────────────────────────
-const siteEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+</script>
+<script src="config.js"></script>
+<script src="auth.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none !important}
+  html{scroll-padding-top:90px}
+  body{font-family:Helvetica Neue,Helvetica,Arial,sans-serif;background:#eef3f8;color:#1a1a1a;min-height:100vh}
+  :focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 
-// Line images for the detail pages. Shows the line's icon, or a coloured letter if it has none.
-function siteLineBadges(ids, lines) {
-  if (!ids || !ids.length) return '';
-  return '<span class="sh-badges">' + ids.map(id => {
-    const l = (lines || []).find(x => x.id === id) || { name: id };
-    const letter = siteEsc(String(l.name || id).replace(/\s*(line|route)\s*/i, '').trim().toUpperCase().slice(0, 3));
-    const name = siteEsc(l.name || id);
-    const img = l.iconUrl ? `<img src="${siteEsc(l.iconUrl)}" alt="${name}" onerror="this.remove()">` : '';
-    return `<span class="sh-badge" title="${name}" role="img" aria-label="${name}" style="background:${l.iconUrl ? 'transparent' : siteEsc(l.color || '#64748b')}">${img || letter}</span>`;
-  }).join('') + '</span>';
-}
+  .account-bar{display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:10px 20px;background:#fff;border-bottom:1px solid #e5e7eb;font-size:13px;color:#64748b}
+  #who{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .account-bar a{color:#64748b}
 
-(function () {
-  const css = `
-  .sh-ann{display:none;position:relative;padding:12px 52px;text-align:center;font-size:14px;font-weight:700;line-height:1.45;background:#d2e0f1;color:#101828}
-  .sh-ann.show{display:block}
-  .sh-ann.warning{background:#fde047;color:#101828}
-  .sh-ann.critical{background:#c81e1e;color:#fff}
-  .sh-ann a{display:block;color:inherit;text-decoration:underline}
-  .sh-x{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:32px;height:32px;background:none;border:0;color:inherit;font-size:26px;font-weight:400;cursor:pointer}
-  .sh-hdr{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:66px;padding:10px 26px;background:#fff;border-bottom:1px solid #e5e7eb}
-  .sh-logo img{display:block;width:40px;height:40px;object-fit:contain}
-  .sh-nav{display:flex;align-items:center;gap:28px}
-  .sh-item{position:relative}
-  .sh-top{display:flex;align-items:center;gap:6px;background:none;border:0;padding:8px 4px;font:inherit;font-size:15px;color:#101828;text-decoration:none;cursor:pointer}
-  .sh-chev{display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(135deg)}
-  .sh-sub{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:240px;padding:8px;background:#fff;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);z-index:110}
-  .sh-item.open .sh-sub{display:block}
-  .sh-sub a{display:block;padding:9px 14px;border-radius:6px;font-size:14px;color:#101828;text-decoration:none;white-space:nowrap}
-  .sh-sub a:hover{background:#f4f6fa}
-  .sh-cta{background:#24458a;color:#fff;text-decoration:none;font-size:15px;font-weight:700;padding:11px 24px;border-radius:999px;text-align:center;white-space:nowrap}
-  .sh-burger{display:none;position:relative;width:36px;height:36px;background:none;border:0;cursor:pointer}
-  .sh-burger span{position:absolute;left:4px;width:28px;height:3px;background:#101828;transition:transform .15s,opacity .15s}
-  .sh-burger span:nth-child(1){top:8px}.sh-burger span:nth-child(2){top:17px}.sh-burger span:nth-child(3){top:26px}
-  body.sh-open{overflow:hidden}
-  .sh-open .sh-burger span:nth-child(1){transform:translateY(9px) rotate(45deg)}
-  .sh-open .sh-burger span:nth-child(2){opacity:0}
-  .sh-open .sh-burger span:nth-child(3){transform:translateY(-9px) rotate(-45deg)}
-  .sh-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-  .sh-badge{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;overflow:hidden;color:#fff;font-size:15px;font-weight:700}
-  .sh-badge img{width:100%;height:100%;object-fit:cover}
-  @media(max-width:900px){
-    .sh-burger{display:block}
-    .sh-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:99;flex-direction:column;align-items:stretch;gap:0;overflow-y:auto;background:#fff;padding:16px 24px calc(20px + env(safe-area-inset-bottom))}
-    .sh-open .sh-nav{display:flex}
-    .sh-item{flex-shrink:0}
-    .sh-top{width:100%;justify-content:space-between;min-height:68px;padding:0 4px;font-size:21px;font-weight:700}
-    .sh-top .sh-chev{width:11px;height:11px;margin-right:12px;transform:rotate(45deg)}
-    .sh-item.open .sh-chev{transform:rotate(135deg)}
-    .sh-item.open .sh-top{background:#f4f6fa}
-    .sh-sub{position:static;box-shadow:none;min-width:0;padding:4px 0 8px}
-    .sh-sub a{padding:14px 20px;font-size:17px;color:#5b6475;white-space:normal}
-    .sh-cta{margin-top:auto;flex-shrink:0;padding:15px 24px;font-size:17px}
+  /* MESSAGE BAR (same look as the announcement bar) */
+  .msg-bar{display:none;align-items:center;justify-content:center;padding:11px 20px;font-size:14px;font-weight:700;text-align:center;background:#cfe2f7;color:#16213e}
+  .msg-bar.show{display:flex}
+  .msg-bar.ok{background:#dcfce7;color:#15803d}
+  .msg-bar.err{background:#fee2e2;color:#b91c1c}
+
+  /* INTRO STRIP (same layout as the status banner) */
+  .intro{padding:16px 20px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #bfdbfe;background:#eff6ff}
+  .intro-icon{font-size:24px;flex-shrink:0}
+  .intro .st-label{font-size:17px;font-weight:700;color:#1e40af}
+  .intro .st-desc{font-size:13px;color:#64748b;margin-top:2px;word-break:break-word}
+
+  /* PAGE */
+  .page{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+
+  /* SECTION */
+  .section{margin-bottom:20px;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);background:#fff}
+  .section-hdr{background:#fff;color:#1a1a1a;border-bottom:1px solid #efefef;padding:14px 20px;display:flex;align-items:center;gap:10px}
+  .section-hdr-icon{font-size:20px}
+  .section-hdr-title{font-size:18px;font-weight:700;letter-spacing:.3px;flex:1}
+
+  .hdr-actions button{background:none;border:none;color:#2563eb;font:inherit;font-size:13px;cursor:pointer;padding:2px 0}
+  .hdr-actions button:hover{text-decoration:underline}
+  .hdr-actions button + button{margin-left:14px}
+
+  .group-label{background:#f8fafc;color:#64748b;font-size:12px;font-weight:700;padding:8px 18px;border-bottom:1px solid #efefef}
+  .hint-row{background:#fff;padding:12px 18px;font-size:13px;color:#64748b;border-bottom:1px solid #efefef}
+
+  /* ROWS */
+  .row{background:#fff;display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #efefef;cursor:pointer;transition:background .1s}
+  .row:last-child{border-bottom:0}
+  .row:hover{background:#f9f9f9}
+  .row:has(input:focus-visible){outline:3px solid #93c5fd;outline-offset:-3px}
+  .row.on{background:#eff6ff}
+  .row-name{flex:1;font-size:16px;font-weight:600}
+  .row-sub{font-size:12px;color:#94a3b8;font-weight:400;display:block}
+  .row input[type=checkbox]{width:22px;height:22px;accent-color:#2563eb;cursor:pointer;flex-shrink:0}
+
+  .line-badge{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#fff;flex-shrink:0;overflow:hidden}
+  .line-badge img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+  .line-badge.sm{width:28px;height:28px;font-size:13px}
+
+  /* "EVERYTHING" SWITCH */
+  .switch{position:relative;width:48px;height:28px;flex-shrink:0}
+  .row .switch input[type=checkbox]{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;width:100%;height:100%}
+  .switch .track{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:background .15s;pointer-events:none}
+  .switch .thumb{position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:transform .15s;pointer-events:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  .switch input:checked ~ .track{background:#2563eb}
+  .switch input:checked ~ .thumb{transform:translateX(20px)}
+  .switch input:focus-visible ~ .track{outline:3px solid #93c5fd;outline-offset:2px}
+  @media(prefers-reduced-motion:reduce){.switch .track,.switch .thumb{transition:none}}
+
+  .picker.off{opacity:.45;pointer-events:none}
+
+  /* STATION CHIPS */
+  .stn-group{background:#fff;border-bottom:1px solid #efefef;padding:14px 18px}
+  .stn-group:last-child{border-bottom:0}
+  .stn-hdr{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #cbd5e1;border-radius:999px;font-size:13px;cursor:pointer;background:#fff;user-select:none}
+  .chip:hover{background:#f8fafc}
+  .chip input{width:15px;height:15px;accent-color:#2563eb;cursor:pointer}
+  .chip:has(input:checked){background:#eff6ff;border-color:#2563eb}
+  .chip.covered{background:#f1f5f9;border-style:dashed;color:#64748b;cursor:default}
+  .chip.covered input{cursor:default}
+  .chip:has(input:focus-visible){outline:3px solid #93c5fd;outline-offset:2px}
+
+  .empty-row{background:#fff;padding:32px;text-align:center;color:#94a3b8;font-size:14px}
+
+  /* SAVE / SIGN-IN CARD (same as the subscribe box) */
+  .subscribe-box{background:#0f172a;border-radius:12px;padding:28px 24px;color:#fff;margin-bottom:20px}
+  .sub-title{font-size:20px;font-weight:700;margin-bottom:6px}
+  .sub-desc{font-size:13px;color:#94a3b8;margin-bottom:6px}
+  .sub-desc strong{color:#fff}
+  .sub-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .sub-btn{display:inline-block;background:#3b82f6;color:#fff;border:none;padding:10px 22px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit}
+  .sub-btn:hover{background:#2563eb}
+  .sub-btn:disabled{background:#334155;color:#94a3b8;cursor:not-allowed}
+  .sub-btn.ghost{background:transparent;border:1px solid #475569;color:#fca5a5}
+  .sub-btn.ghost:hover{background:#1e293b}
+
+  .sms-body{padding:16px 18px;font-size:14px;line-height:1.5;display:grid;gap:12px}
+  .sms-body input[type=tel],.sms-body input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;width:100%;max-width:280px}
+  .sms-body label{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#475569}
+  .sms-body .sub-btn{justify-self:start}
+  .sms-note{font-size:13px;color:#64748b}
+
+  footer{text-align:center;font-size:12px;color:#94a3b8;padding:16px;border-top:1px solid #e2e8f0}
+
+  @media(max-width:600px){
+    .page{padding:16px 12px 40px}
   }
-  @media(prefers-reduced-motion:reduce){.sh-burger span{transition:none}}`;
+</style>
+</head>
+<body>
 
-  const menu = SITE_MENU.map(m => m.links
-    ? `<div class="sh-item"><button type="button" class="sh-top" aria-expanded="false">${siteEsc(m.label)}<span class="sh-chev" aria-hidden="true"></span></button>
-        <div class="sh-sub">${m.links.map(([n, u]) => `<a href="${siteEsc(u)}">${siteEsc(n)}</a>`).join('')}</div></div>`
-    : `<div class="sh-item"><a class="sh-top" href="${siteEsc(m.url)}">${siteEsc(m.label)}</a></div>`).join('');
+<script src="/site.js"></script>
 
-  const me = document.currentScript;
-  me.insertAdjacentHTML('beforebegin', `<style>${css}</style>
-    <div class="sh-ann" role="status"><span></span><button type="button" class="sh-x" aria-label="Dismiss">×</button></div>
-    <header class="sh-hdr">
-      <a class="sh-logo" href="/" aria-label="City Metro Alerts home"><img src="${SITE_LOGO}" alt="City Metro"></a>
-      <nav class="sh-nav">${menu}<a class="sh-cta" href="${siteEsc(SITE_CONTACT.url)}">${siteEsc(SITE_CONTACT.label)}</a></nav>
-      <button type="button" class="sh-burger" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
-    </header>`);
+<div class="account-bar" id="accountBar" hidden>
+  <span id="who"></span>
+  <a href="admin.html" id="adminLink" hidden>Admin</a>
+</div>
 
-  const hdr = document.querySelector('.sh-hdr');
-  const nav = hdr.querySelector('.sh-nav');
-  const burger = hdr.querySelector('.sh-burger');
-  const closeSubs = except => hdr.querySelectorAll('.sh-item.open').forEach(i => {
-    if (i !== except) { i.classList.remove('open'); i.querySelector('button').setAttribute('aria-expanded', 'false'); }
+<div class="msg-bar" id="msgBar" role="status"></div>
+
+<!-- Signed in: who/where strip -->
+<div class="intro" id="intro" hidden>
+  <span class="intro-icon">🔔</span>
+  <div>
+    <div class="st-label">Your alert notifications</div>
+    <div class="st-desc">Emails go to <span id="emailTo"></span></div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- Signed out -->
+  <div class="subscribe-box" id="signedOut" hidden>
+    <div class="sub-title">Get alerts for the lines you ride</div>
+    <div class="sub-desc">Sign in with your City Metro account, then choose the lines and stations you want email alerts about.</div>
+    <div class="sub-actions"><button class="sub-btn" id="signInBtn">Sign in</button></div>
+  </div>
+
+  <!-- Signed in -->
+  <div id="signedIn" hidden>
+
+    <div class="section">
+      <div class="section-hdr">
+        <span class="section-hdr-icon">🔔</span>
+        <span class="section-hdr-title">Alert preferences</span>
+      </div>
+      <label class="row" id="allRow">
+        <span class="row-name">Everything
+          <span class="row-sub">Every line and station, including any added later.</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="allToggle" role="switch">
+          <span class="track"></span><span class="thumb"></span>
+        </span>
+      </label>
+    </div>
+
+    <div class="picker" id="picker">
+
+      <div class="section">
+        <div class="section-hdr">
+          <span class="section-hdr-icon">🚇</span>
+          <span class="section-hdr-title">Lines</span>
+          <span class="hdr-actions">
+            <button id="selectAllLines">Select all</button><button id="clearAll">Clear</button>
+          </span>
+        </div>
+        <div class="hint-row">Get an email for anything that affects the line.</div>
+        <div id="lineList"><div class="empty-row">Loading…</div></div>
+      </div>
+
+      <div class="section">
+        <div class="section-hdr">
+          <span class="section-hdr-icon">📍</span>
+          <span class="section-hdr-title">Stations</span>
+        </div>
+        <div class="hint-row">Also get emails for specific stations. Stations on a line you picked above are already covered.</div>
+        <div id="stationList"><div class="empty-row">Loading…</div></div>
+      </div>
+
+    </div>
+
+    <div class="subscribe-box">
+      <div class="sub-title">Save your choices</div>
+      <div class="sub-desc" id="summary"></div>
+      <div class="sub-desc">Incidents and maintenance that affect every line are always emailed to all subscribers.</div>
+      <div class="sub-actions">
+        <button class="sub-btn" id="saveBtn">Start alerts</button>
+        <button class="sub-btn ghost" id="unsubBtn" hidden>Unsubscribe from all alerts</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-hdr"><span class="section-hdr-icon">🔔</span><span class="section-hdr-title">Mobile app notifications</span></div>
+      <div class="sms-body">
+        <div id="appDevices" class="sms-note">Loading…</div>
+        <div class="sms-note">These choices are only for phone notifications. Your email choices above are separate.</div>
+        <div id="appLines"></div>
+        <button class="sub-btn" id="appSaveBtn">Save app settings</button>
+        <button class="sub-btn" id="appOffBtn" hidden>Turn off on all my devices</button>
+      </div>
+    </div>
+
+    <div class="section" id="smsSection" hidden>
+      <div class="section-hdr"><span class="section-hdr-icon">📱</span><span class="section-hdr-title">Text alerts</span></div>
+      <div class="sms-body">
+        <div class="sms-note">Texts come from City Metro’s alert number. Every message starts with “City Metro Transit:”. You only get new incidents, a heads-up shortly before maintenance, and when things are resolved. US and Canada only. Message and data rates may apply. Reply STOP to opt out, START to resume.</div>
+        <div id="smsNeedSave">Save your line and station choices above first. Texts follow the same choices.</div>
+        <div id="smsAdd" class="sms-body" style="padding:0" hidden>
+          <input type="tel" id="smsPhone" autocomplete="tel" placeholder="+1 415 555 0123" aria-label="Mobile number with country code">
+          <div class="sms-note">Include the country code: <strong>+1</strong> for US and Canada, then your area code and number.</div>
+          <label><input type="checkbox" id="smsConsent"> I agree to receive City Metro Transit alert texts at this number.</label>
+          <button class="sub-btn" id="smsSendBtn">Text me a code</button>
+        </div>
+        <div id="smsVerify" class="sms-body" style="padding:0" hidden>
+          <input type="text" id="smsCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Verification code">
+          <button class="sub-btn" id="smsVerifyBtn">Verify number</button>
+        </div>
+        <div id="smsOn" class="sms-body" style="padding:0" hidden>
+          <div>Texts are on for the number ending in <strong id="smsEnding"></strong>.</div>
+          <button class="sub-btn" id="smsRemoveBtn">Stop texts</button>
+        </div>
+        <div class="sms-note" id="smsUsage"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>City Metro Transit Authority &nbsp;·&nbsp; Alert Notifications &nbsp;·&nbsp; Powered by Cloudflare Pages</footer>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+  const GROUPS = [
+    { type: 'rail',          label: 'Rail & Busway' },
+    { type: 'bus',           label: 'Bus' },
+    { type: 'accessibility', label: 'Accessibility' },
+  ];
+  const typeOf = l => (l.type === 'bus' || l.type === 'accessibility') ? l.type : 'rail';
+
+  let lines = [];                        // [{id,name,color,type,iconUrl,waypoints}]
+  let me    = null;                      // {email,name,isAdmin,subscription}
+  const sel = { all: false, lines: new Set(), stations: new Set() };
+  let subscribed = false;
+
+  // Same badge as the status page
+  function lineBadge(line, small) {
+    const cls = 'line-badge' + (small ? ' sm' : '');
+    if (line.iconUrl) return `<div class="${cls}"><img src="${esc(line.iconUrl)}" alt=""></div>`;
+    const letter = (line.name || line.id).replace(/\s*(line|route)\s*/i, '').trim().charAt(0).toUpperCase();
+    return `<div class="${cls}" style="background:${esc(line.color || '#64748b')}">${esc(letter)}</div>`;
+  }
+
+  // ── message bar ───────────────────────────────────────────
+  function msg(kind, text) {
+    const b = $('msgBar');
+    b.className = 'msg-bar show ' + (kind || '');
+    b.textContent = text;
+  }
+  function clearMsg() { $('msgBar').className = 'msg-bar'; }
+
+  // ── views ─────────────────────────────────────────────────
+  function setAuthButtons(signedIn) {
+    $('authBtn').textContent = signedIn ? 'Sign out' : 'Sign in';
+  }
+
+  function showSignedOut() {
+    $('signedIn').hidden = true;
+    $('intro').hidden = true;
+    $('signedOut').hidden = false;
+    $('adminLink').hidden = true;
+    $('who').textContent = '';
+    $('accountBar').hidden = true;
+    setAuthButtons(false);
+  }
+
+  function showSignedIn() {
+    $('signedOut').hidden = true;
+    $('signedIn').hidden = false;
+    $('intro').hidden = false;
+    $('adminLink').hidden = !me.isAdmin;
+    $('who').textContent = me.name || me.email;
+    $('accountBar').hidden = false;
+    $('emailTo').textContent = me.email || 'no email on your account';
+    setAuthButtons(true);
+    render();
+  }
+
+  // ── rendering ─────────────────────────────────────────────
+  function coveredBy(station) {
+    return lines.find(l => sel.lines.has(l.id) && (l.waypoints || []).includes(station));
+  }
+
+  function render() {
+    $('allToggle').checked = sel.all;
+    $('picker').classList.toggle('off', sel.all);
+    $('picker').setAttribute('aria-disabled', sel.all);
+    $('allRow').classList.toggle('on', sel.all);
+
+    // lines, grouped like the status page
+    const used = GROUPS.map(g => ({ ...g, items: lines.filter(l => typeOf(l) === g.type) })).filter(g => g.items.length);
+    $('lineList').innerHTML = used.length ? used.map(g => `
+      ${used.length > 1 ? `<div class="group-label">${g.label}</div>` : ''}
+      ${g.items.map(l => `
+        <label class="row ${sel.lines.has(l.id) ? 'on' : ''}">
+          ${lineBadge(l)}
+          <span class="row-name">${esc(l.name)}<span class="row-sub">${(l.waypoints || []).length} stations</span></span>
+          <input type="checkbox" data-line="${esc(l.id)}" ${sel.lines.has(l.id) ? 'checked' : ''} ${sel.all ? 'disabled' : ''} aria-label="${esc(l.name)}">
+        </label>`).join('')}
+    `).join('') : '<div class="empty-row">No lines are set up yet.</div>';
+
+    // stations, per line
+    const withStations = lines.filter(l => (l.waypoints || []).length);
+    $('stationList').innerHTML = withStations.length ? withStations.map(l => `
+      <div class="stn-group">
+        <div class="stn-hdr">${lineBadge(l, true)}${esc(l.name)}</div>
+        <div class="chips">
+          ${l.waypoints.map(w => {
+            const cov = coveredBy(w);
+            const on  = sel.stations.has(w) || !!cov;
+            return `<label class="chip ${cov ? 'covered' : ''}" ${cov ? `title="Covered by ${esc(cov.name)}"` : ''}>
+              <input type="checkbox" data-station="${esc(w)}" ${on ? 'checked' : ''} ${(cov || sel.all) ? 'disabled' : ''}>
+              ${esc(w)}
+            </label>`;
+          }).join('')}
+        </div>
+      </div>`).join('') : '<div class="empty-row">No stations are set up yet.</div>';
+
+    // summary
+    if (sel.all) {
+      $('summary').innerHTML = "You'll get emails about <strong>everything</strong>.";
+    } else {
+      const parts = [];
+      const ln = lines.filter(l => sel.lines.has(l.id)).map(l => l.name);
+      const st = [...sel.stations].filter(s => !coveredBy(s));
+      if (ln.length) parts.push(ln.map(esc).join(', '));
+      if (st.length) parts.push((st.length === 1 ? 'station ' : 'stations ') + st.map(esc).join(', '));
+      $('summary').innerHTML = parts.length
+        ? `You'll get emails about <strong>${parts.join(' and ')}</strong>.`
+        : 'Nothing selected yet. Pick lines or stations, or turn on Everything.';
+    }
+
+    const nothing = !sel.all && !sel.lines.size && !sel.stations.size;
+    $('saveBtn').disabled = nothing;
+    $('saveBtn').textContent = subscribed ? 'Save changes' : 'Start alerts';
+    $('unsubBtn').hidden = !subscribed;
+    renderSms();
+  }
+
+  // ── interaction ───────────────────────────────────────────
+  $('allToggle').addEventListener('change', e => { sel.all = e.target.checked; clearMsg(); render(); });
+
+  $('lineList').addEventListener('change', e => {
+    const id = e.target.dataset.line;
+    if (!id) return;
+    e.target.checked ? sel.lines.add(id) : sel.lines.delete(id);
+    clearMsg(); render();
   });
-  const setMenu = open => {
-    if (open) nav.style.top = hdr.getBoundingClientRect().bottom + 'px';
-    document.body.classList.toggle('sh-open', open);
-    burger.setAttribute('aria-expanded', open);
-    if (!open) closeSubs();
-  };
-  burger.onclick = () => setMenu(!document.body.classList.contains('sh-open'));
-  document.addEventListener('click', e => {
-    const btn = e.target.closest('button.sh-top');
-    if (!btn) { if (!e.target.closest('.sh-hdr')) closeSubs(); return; }
-    const item = btn.parentElement;
-    closeSubs(item);
-    btn.setAttribute('aria-expanded', item.classList.toggle('open'));
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
-  matchMedia('(min-width:901px)').addEventListener('change', () => { nav.style.top = ''; setMenu(false); });
 
-  // Your custom announcement (Admin -> Announcement): info = blue, warning = yellow, critical = red.
-  const bar = document.querySelector('.sh-ann');
-  if (typeof API_BASE === 'string') fetch(API_BASE + '/api/announcement').then(r => r.json()).then(d => {
-    if (!d || !d.text || sessionStorage.getItem('ann_dismissed') === d.setAt) return;
-    const link = /^(https?:\/\/|\/)/i.test(d.link || '') ? `<a href="${siteEsc(d.link)}">Learn more</a>` : '';
-    bar.querySelector('span').innerHTML = siteEsc(d.text) + link;
-    bar.classList.add('show', ['warning', 'critical'].includes(d.type) ? d.type : 'info');
-    bar.querySelector('button').onclick = () => { sessionStorage.setItem('ann_dismissed', d.setAt); bar.classList.remove('show'); };
-  }).catch(() => {});
-})();
+  $('stationList').addEventListener('change', e => {
+    const s = e.target.dataset.station;
+    if (!s) return;
+    e.target.checked ? sel.stations.add(s) : sel.stations.delete(s);
+    clearMsg(); render();
+  });
+
+  $('selectAllLines').addEventListener('click', () => { lines.filter(l => typeOf(l) !== 'accessibility').forEach(l => sel.lines.add(l.id)); clearMsg(); render(); });
+  $('clearAll').addEventListener('click', () => { sel.lines.clear(); sel.stations.clear(); clearMsg(); render(); });
+
+  const signIn  = () => MetroAuth.login('/portal');
+  const onAuth  = () => MetroAuth.isSignedIn() ? MetroAuth.logout() : signIn();
+  $('signInBtn').addEventListener('click', signIn);
+  $('authBtn').addEventListener('click', onAuth);
+  setAuthButtons(MetroAuth.isSignedIn());
+
+  $('saveBtn').addEventListener('click', async () => {
+    const btn = $('saveBtn');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const first = !subscribed;
+      await MetroAuth.api('/api/subscription', 'PUT', {
+        all: sel.all, lines: [...sel.lines], stations: [...sel.stations],
+      });
+      subscribed = true;
+      msg('ok', first ? 'Alerts are on. A confirmation email is on its way.' : 'Your notification choices are saved.');
+    } catch (e) { handleError(e); }
+    render();
+  });
+
+  $('unsubBtn').addEventListener('click', async () => {
+    if (!confirm('Stop all City Metro alert emails?')) return;
+    try {
+      await MetroAuth.api('/api/subscription', 'DELETE');
+      if (sms.enabled !== false) await MetroAuth.api('/api/sms', 'DELETE');
+      sms.ending = null; sms.pending = false;
+      subscribed = false;
+      sel.all = false; sel.lines.clear(); sel.stations.clear();
+      msg('', 'You are unsubscribed. Pick lines or stations any time to turn alerts back on.');
+    } catch (e) { handleError(e); }
+    render();
+  });
+
+  // ── text alerts ───────────────────────────────────────────
+  const sms = { pending: false };
+  function renderSms() {
+    $('smsSection').hidden = sms.enabled === false || !('ending' in sms);
+    $('smsNeedSave').hidden = subscribed || !!sms.ending;
+    $('smsAdd').hidden = !subscribed || !!sms.ending;
+    $('smsVerify').hidden = !subscribed || !!sms.ending || !sms.pending;
+    $('smsOn').hidden = !sms.ending;
+    $('smsEnding').textContent = sms.ending || '';
+    $('smsSendBtn').textContent = sms.pending ? 'Send a new code' : 'Text me a code';
+    $('smsUsage').textContent = sms.limit ? `Admin: ${sms.used} of ${sms.limit} texts used this month.` : '';
+  }
+  async function smsAction(btn, work) {
+    btn.disabled = true;
+    try { await work(); } catch (e) { handleError(e); }
+    btn.disabled = false;
+    renderSms();
+  }
+  $('smsSendBtn').addEventListener('click', e => smsAction(e.target, async () => {
+    await MetroAuth.api('/api/sms/start', 'POST', { phone: $('smsPhone').value, consent: $('smsConsent').checked });
+    sms.pending = true;
+    msg('ok', 'Code sent. Enter it under Text alerts.');
+  }));
+  $('smsVerifyBtn').addEventListener('click', e => smsAction(e.target, async () => {
+    const r = await MetroAuth.api('/api/sms/verify', 'POST', { code: $('smsCode').value });
+    sms.ending = r.ending; sms.pending = false; $('smsCode').value = '';
+    msg('ok', r.confirmed ? 'Number verified. A confirmation text is on its way.' : 'Number verified and texts are on.');
+  }));
+  $('smsRemoveBtn').addEventListener('click', e => smsAction(e.target, async () => {
+    await MetroAuth.api('/api/sms', 'DELETE');
+    sms.ending = null;
+    msg('', 'Text alerts are off.');
+  }));
+
+  // ── mobile app notifications ──────────────────────────────
+  const appBox = () => [...$('appLines').querySelectorAll('input')];
+  function renderApp(r) {
+    $('appDevices').textContent = r.devices
+      ? `Notifications are on for ${r.devices} device${r.devices === 1 ? '' : 's'}.`
+      : 'No devices yet. Open the City Metro app on your phone, sign in, and turn on notifications.';
+    $('appOffBtn').hidden = !r.devices;
+  }
+  async function loadApp() {
+    try {
+      const [r, lines] = await Promise.all([MetroAuth.api('/api/push/prefs'), MetroAuth.api('/api/lines')]);
+      $('appLines').replaceChildren(...[{ id: '*', name: 'All lines' }, ...lines].map(l => {
+        const label = document.createElement('label');
+        const input = Object.assign(document.createElement('input'), { type: 'checkbox', value: l.id,
+          checked: l.id === '*' ? r.all : (r.all && typeOf(l) !== 'accessibility') || r.lines.includes(l.id) });
+        const access = l.id !== '*' && typeOf(l) === 'accessibility';
+        if (access) input.dataset.access = '1';
+        input.onchange = () => {
+          // "All lines" means rail and bus only; accessibility is picked separately.
+          if (l.id === '*') appBox().slice(1).filter(c => !c.dataset.access).forEach(c => { c.checked = input.checked; });
+          else if (!access && !input.checked) appBox()[0].checked = false;
+        };
+        label.append(input, ' ' + l.name);
+        return label;
+      }));
+      renderApp(r);
+    } catch (e) { $('appDevices').textContent = 'App settings are unavailable right now.'; console.warn(e); }
+  }
+  $('appSaveBtn').addEventListener('click', async () => {
+    try {
+      const boxes = appBox(), all = !!boxes[0]?.checked;
+      renderApp(await MetroAuth.api('/api/push/prefs', 'PUT',
+        { all, lines: boxes.slice(1).filter(c => c.checked && (!all || c.dataset.access)).map(c => c.value) }));
+      msg('ok', 'App notification settings saved.');
+    } catch (e) { handleError(e); }
+  });
+  $('appOffBtn').addEventListener('click', async () => {
+    try { await MetroAuth.api('/api/push/prefs', 'DELETE'); renderApp({ devices: 0 }); msg('', 'App notifications are off.'); }
+    catch (e) { handleError(e); }
+  });
+
+  function handleError(e) {
+    if (e.code === 'AUTH') { showSignedOut(); msg('err', e.message); return; }
+    msg('err', e.message);
+  }
+
+  // ── start ─────────────────────────────────────────────────
+  (async function init() {
+    if (new URLSearchParams(location.search).get('unsubscribed') === '1') {
+      msg('', 'You have been unsubscribed from City Metro alerts. Sign in any time to turn them back on.');
+      history.replaceState(null, '', location.pathname);
+    }
+
+    if (!MetroAuth.isSignedIn()) return showSignedOut();
+
+    try {
+      const [profile, lineList] = await Promise.all([
+        MetroAuth.api('/api/me'),
+        fetch(API_BASE + '/api/lines').then(r => r.json()),
+      ]);
+      me = profile; lines = lineList;
+      if (me.subscription) {
+        subscribed = true;
+        sel.all = me.subscription.all;
+        me.subscription.lines.forEach(id => sel.lines.add(id));
+        me.subscription.stations.forEach(s => sel.stations.add(s));
+      }
+      try { Object.assign(sms, await MetroAuth.api('/api/sms')); } catch (e) { console.warn(e); }
+      showSignedIn();
+      loadApp();
+      if (!me.email) msg('err', 'Your account has no email address. Add one in your City Metro account settings, then reload this page.');
+    } catch (e) {
+      handleError(e);
+      if (e.code !== 'AUTH') showSignedOut();
+    }
+  })();
+</script>
+</body>
+</html>
