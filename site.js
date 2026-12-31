@@ -13,15 +13,14 @@ const SITE_MENU = [
     ['City Metro Shop', 'https://shop.citymetro.xyz'],
     ['Transit Museum', 'https://citymetro.xyz/transit-museum'],
     ['City Metro Support', 'https://support.citymetro.xyz'],
-    ['Republic State Railways', '#'],
+    ['Republic State Railways', 'https://rsr.citymetro.xyz'],
     ['City MetroLink', 'https://metrolink.citymetro.xyz'],
-    ['Advertising, Sponsorships & Filming', 'https://citymetro.xyz/advertising-sponsorships-filming'],
   ]},
   { label: 'Fares', links: [
     ['Fares', 'https://citymetro.xyz/fares'],
+    ['myBrickPass', 'https://mybrickpass.citymetro.xyz,
   ]},
   { label: 'Ride', links: [
-    ['Arrivals', 'https://livearrivals.citymetro.xyz'],
     ['Metro Map', 'https://map.citymetro.xyz'],
     ['Trip Planner', 'https://trip-planner.citymetro.xyz'],
     ['Transit Alerts', '/'],
