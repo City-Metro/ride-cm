@@ -9,7 +9,7 @@ const SITE_MENU = [
   { label: 'Home', url: 'https://citymetro.xyz' },
   { label: 'About', links: [
     ['Contact', 'https://citymetro.xyz/contact'],
-    ['Rail and Bus Lines', 'https://citymetro.xyz/rail-and-bus-lines/'],
+    ['Rail and Bus Lines', 'https://citymetro.xyz/lines/'],
     ['City Metro Shop', 'https://shop.citymetro.xyz'],
     ['Transit Museum', 'https://citymetro.xyz/transit-museum'],
     ['City Metro Support', 'https://support.citymetro.xyz'],
