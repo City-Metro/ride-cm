@@ -8,7 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const SITE_MENU = [
   { label: 'Home', url: 'https://citymetro.xyz' },
-  { label: 'About', links: [
+  { label: 'About', url: 'https://citymetro.xyz/about', links: [
     ['Contact', 'https://citymetro.xyz/contact'],
     ['Rail and Bus Lines', 'https://citymetro.xyz/lines'],
     ['City Metro Shop', 'https://shop.citymetro.xyz'],
