@@ -933,8 +933,8 @@
           <input class="form-input" type="datetime-local" id="adv_end">
         </div>
       </div>
-      <label class="sub-all-row"><input type="checkbox" id="adv_early"> Also show before it starts (marked Upcoming)</label>
-      <label class="sub-all-row"><input type="checkbox" id="adv_notify"> Notify subscribers now (email and app)</label>
+      <label class="sub-all-row"><input type="checkbox" id="adv_early"> Also show 2 days before it starts (marked Upcoming)</label>
+      <label class="sub-all-row"><input type="checkbox" id="adv_notify"> Notify subscribers (email and app), 2 days before at the earliest</label>
       <div class="form-section-label">Lines (none = general advisory)</div>
       <div class="line-picker" id="adv_lines"></div>
       <div class="form-section-label">Stations</div>
@@ -1323,7 +1323,7 @@ function openAdvisoryModal(id = null) {
   set('start', a ? toLocalDT(a.startTime) : '');
   set('end', a ? toLocalDT(a.endTime) : '');
   document.getElementById('adv_early').checked = !!a?.showEarly;
-  document.getElementById('adv_notify').checked = false;   // only ever sends when you tick it
+  document.getElementById('adv_notify').checked = !!a?.notifyPending;   // ticked if one is still waiting
   renderLinePicker('adv_lines', a?.affectedLines || [], 'adv');
   renderWaypointPicker('adv_waypoints', a?.affectedLines || [], a?.affectedWaypoints || []);
   openModal('advisoryModal');
@@ -1346,7 +1346,8 @@ async function saveAdvisory() {
   try {
     await api(id ? `/api/advisories/${id}` : '/api/advisories', id ? 'PUT' : 'POST', body);
     closeModal('advisoryModal');
-    toast(body.notify ? 'Advisory saved, notifying subscribers' : 'Advisory saved', 'success');
+    toast(!body.notify ? 'Advisory saved' : Date.parse(body.startTime) - Date.now() > 48 * 3600e3
+      ? 'Advisory saved. Subscribers will be notified 2 days before it starts' : 'Advisory saved, notifying subscribers', 'success');
     await loadAll();
   } catch (e) { toast(e.message, 'error'); }
 }
