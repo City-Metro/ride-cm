@@ -42,8 +42,13 @@ const siteEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<
 // Line images for the detail pages. Shows the line's icon, or a coloured letter if it has none.
 function siteLineBadges(ids, lines) {
   if (!ids || !ids.length) return '';
-  return '<span class="sh-badges">' + ids.map(id => {
-    const l = (lines || []).find(x => x.id === id) || { name: id };
+  // Rail first (A to Z), then bus (by number), then anything else.
+  const rank = l => l.type === 'bus' ? 1 : l.type === 'accessibility' ? 2 : 0;
+  const key = l => String(l.name || l.id).replace(/\b(bus|line|route)\b/gi, '').trim();
+  const sorted = ids.map(id => (lines || []).find(x => x.id === id) || { id, name: id })
+    .sort((a, b) => rank(a) - rank(b) || key(a).localeCompare(key(b), 'en', { numeric: true }));
+  return '<span class="sh-badges">' + sorted.map(l => {
+    const id = l.id;
     const letter = siteEsc(String(l.name || id).replace(/\s*(line|route)\s*/i, '').trim().toUpperCase().slice(0, 3));
     const name = siteEsc(l.name || id);
     // Bus lines: just the number in a circle of the line's colour (no image).
