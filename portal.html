@@ -22,7 +22,6 @@
   .account-bar{display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:10px 20px;background:#fff;border-bottom:1px solid #e5e7eb;font-size:13px;color:#64748b}
   #who{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .account-bar a{color:#64748b}
-  .account-bar button{background:#24458a;color:#fff;border:0;border-radius:999px;padding:8px 18px;font:inherit;font-weight:600;cursor:pointer}
 
   /* MESSAGE BAR (same look as the announcement bar) */
   .msg-bar{display:none;align-items:center;justify-content:center;padding:11px 20px;font-size:14px;font-weight:700;text-align:center;background:#cfe2f7;color:#16213e}
@@ -122,10 +121,9 @@
 
 <script src="/site.js"></script>
 
-<div class="account-bar">
+<div class="account-bar" id="accountBar" hidden>
   <span id="who"></span>
   <a href="admin.html" id="adminLink" hidden>Admin</a>
-  <button type="button" id="authBtn">Sign in</button>
 </div>
 
 <div class="msg-bar" id="msgBar" role="status"></div>
@@ -284,6 +282,7 @@
     $('signedOut').hidden = false;
     $('adminLink').hidden = true;
     $('who').textContent = '';
+    $('accountBar').hidden = true;
     setAuthButtons(false);
   }
 
@@ -293,6 +292,7 @@
     $('intro').hidden = false;
     $('adminLink').hidden = !me.isAdmin;
     $('who').textContent = me.name || me.email;
+    $('accountBar').hidden = false;
     $('emailTo').textContent = me.email || 'no email on your account';
     setAuthButtons(true);
     render();
@@ -376,13 +376,14 @@
     clearMsg(); render();
   });
 
-  $('selectAllLines').addEventListener('click', () => { lines.forEach(l => sel.lines.add(l.id)); clearMsg(); render(); });
+  $('selectAllLines').addEventListener('click', () => { lines.filter(l => typeOf(l) !== 'accessibility').forEach(l => sel.lines.add(l.id)); clearMsg(); render(); });
   $('clearAll').addEventListener('click', () => { sel.lines.clear(); sel.stations.clear(); clearMsg(); render(); });
 
   const signIn  = () => MetroAuth.login('/portal');
   const onAuth  = () => MetroAuth.isSignedIn() ? MetroAuth.logout() : signIn();
   $('signInBtn').addEventListener('click', signIn);
   $('authBtn').addEventListener('click', onAuth);
+  setAuthButtons(MetroAuth.isSignedIn());
 
   $('saveBtn').addEventListener('click', async () => {
     const btn = $('saveBtn');
@@ -459,10 +460,13 @@
       $('appLines').replaceChildren(...[{ id: '*', name: 'All lines' }, ...lines].map(l => {
         const label = document.createElement('label');
         const input = Object.assign(document.createElement('input'), { type: 'checkbox', value: l.id,
-          checked: l.id === '*' ? r.all : r.all || r.lines.includes(l.id) });
+          checked: l.id === '*' ? r.all : (r.all && typeOf(l) !== 'accessibility') || r.lines.includes(l.id) });
+        const access = l.id !== '*' && typeOf(l) === 'accessibility';
+        if (access) input.dataset.access = '1';
         input.onchange = () => {
-          if (l.id === '*') appBox().forEach(c => { c.checked = input.checked; });
-          else if (!input.checked) appBox()[0].checked = false;
+          // "All lines" means rail and bus only; accessibility is picked separately.
+          if (l.id === '*') appBox().slice(1).filter(c => !c.dataset.access).forEach(c => { c.checked = input.checked; });
+          else if (!access && !input.checked) appBox()[0].checked = false;
         };
         label.append(input, ' ' + l.name);
         return label;
@@ -474,7 +478,7 @@
     try {
       const boxes = appBox(), all = !!boxes[0]?.checked;
       renderApp(await MetroAuth.api('/api/push/prefs', 'PUT',
-        { all, lines: all ? [] : boxes.slice(1).filter(c => c.checked).map(c => c.value) }));
+        { all, lines: boxes.slice(1).filter(c => c.checked && (!all || c.dataset.access)).map(c => c.value) }));
       msg('ok', 'App notification settings saved.');
     } catch (e) { handleError(e); }
   });
