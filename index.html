@@ -272,6 +272,7 @@ function lineStatusBadge(status){
 }
 
 let linesCache=[], incidentsCache=[], maintenanceCache=[];
+const TWO_DAYS=48*3600*1000;
 
 async function loadAll(){
   try{
@@ -415,7 +416,9 @@ function renderIncidentsList(incidents){
 }
 
 function renderMaintenanceList(maintenance){
-  const vis=maintenance.filter(m=>m.status!=='completed'&&m.status!=='cancelled');
+  // Scheduled work appears two days before it starts.
+  const vis=maintenance.filter(m=>m.status!=='completed'&&m.status!=='cancelled'
+    &&!(m.status==='scheduled'&&Date.parse(m.startTime)-Date.now()>TWO_DAYS));
   const sec=$('maintenanceSection');
   if(!vis.length){sec.style.display='none';return;}
   sec.style.display='block';
@@ -438,7 +441,7 @@ function renderMaintenanceList(maintenance){
 function renderAdvisories(list){
   const now=Date.now();
   const vis=(Array.isArray(list)?list:[])
-    .filter(a=>Date.parse(a.endTime)>now&&(a.showEarly||Date.parse(a.startTime)<=now))
+    .filter(a=>Date.parse(a.endTime)>now&&Date.parse(a.startTime)-now<=(a.showEarly?TWO_DAYS:0))
     .sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime));
   $('advisorySection').style.display=vis.length?'block':'none';
   $('advisoryBadge').textContent=vis.length;
