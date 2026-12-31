@@ -6,72 +6,17 @@
 <title>Line — City Metro</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script>const API_BASE='https://api.alerts.citymetro.xyz'.replace(/\/+$/,'');
-function toggleDropdown(btn){
-  const dd = btn.closest('.nav-dropdown');
-  const wasOpen = dd.classList.contains('open');
-  document.querySelectorAll('.nav-dropdown.open').forEach(d=>d.classList.remove('open'));
-  if(!wasOpen) dd.classList.add('open');
-}
-document.addEventListener('click', e=>{
-  if(!e.target.closest('.nav-dropdown')) document.querySelectorAll('.nav-dropdown.open').forEach(d=>d.classList.remove('open'));
-});
-function toggleMobileNav(){
-  document.getElementById('mobileNavPanel').classList.toggle('open');
-}
 </script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Helvetica Neue,Helvetica,Arial,sans-serif;background:#f3f3f3;color:#1a1a1a;min-height:100vh}
-  /* HEADER */
-  header{background:#ffffff;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 24px;position:sticky;top:0;z-index:100;border-bottom:1px solid #e5e7eb;gap:16px}
-  .hdr-logo{display:flex;align-items:center;gap:10px;text-decoration:none;justify-self:start}
-  .hdr-logo img{width:42px;height:42px;object-fit:contain}
-  .hdr-logo-text{font-size:18px;font-weight:700;color:#16213e;white-space:nowrap}
-  .hdr-nav{display:flex;align-items:center;gap:28px;justify-self:center}
-  .nav-link{font-size:15px;color:#16213e;text-decoration:none;background:none;border:none;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;padding:0}
-  .nav-link:hover{color:#3b6ea5}
-  .dd-arrow{font-size:10px;margin-top:1px;transition:transform .15s}
-  .nav-dropdown{position:relative}
-  .nav-dropdown.open .dd-arrow{transform:rotate(180deg)}
-  .nav-dd-menu{display:none;position:absolute;top:calc(100% + 16px);left:0;background:#fff;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);min-width:230px;padding:8px;z-index:50}
-  .nav-dropdown.open .nav-dd-menu{display:block}
-  .nav-dd-menu a{display:block;padding:9px 14px;font-size:14px;color:#16213e;text-decoration:none;border-radius:6px;white-space:nowrap}
-  .nav-dd-menu a:hover{background:#f1f5f9}
-  .hdr-right{display:flex;align-items:center;gap:16px;justify-self:end}
-  .hdr-updated{font-size:11px;color:#94a3b8;font-family:'JetBrains Mono',monospace}
-  .hdr-admin{font-size:13px;color:#64748b;text-decoration:none}
-  .hdr-admin:hover{color:#1a1a1a}
-  .contact-btn{background:#0f172a;color:#fff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 22px;border-radius:999px;transition:background .15s;white-space:nowrap}
-  .contact-btn:hover{background:#1e293b}
-  .hdr-hamburger{display:none;background:none;border:none;cursor:pointer;padding:6px;flex-direction:column;gap:5px;justify-self:end}
-  .hdr-hamburger span{display:block;width:24px;height:2px;background:#16213e;border-radius:2px}
-
-  /* MOBILE NAV */
-  .mobile-nav-panel{display:none;background:#fff;border-bottom:1px solid #e5e7eb;padding:8px 16px 16px}
-  .mobile-nav-panel.open{display:block}
-  .mobile-nav-panel .nav-link{font-size:16px;padding:12px 4px;width:100%;justify-content:space-between}
-  .mobile-nav-panel .nav-dropdown{width:100%}
-  .mobile-nav-panel .nav-dd-menu{position:static;box-shadow:none;display:none;padding-left:14px;min-width:0;width:100%}
-  .mobile-nav-panel .nav-dropdown.open .nav-dd-menu{display:block}
-  .mobile-nav-panel .nav-dd-menu a{padding:10px 14px;font-size:15px}
-  .mobile-nav-panel hr{border:none;border-top:1px solid #e5e7eb;margin:10px 0}
-  .mobile-nav-panel .mobile-extra{display:flex;flex-direction:column;gap:10px;padding-top:6px}
-  .mobile-nav-panel .contact-btn{text-align:center}
-
-  @media(max-width:768px){
-    header{display:flex;justify-content:space-between;align-items:center}
-    .hdr-nav{display:none}
-    .hdr-right .hdr-updated,.hdr-right .hdr-admin,.hdr-right .contact-btn{display:none}
-    .hdr-hamburger{display:flex}
-    .hdr-logo-text{font-size:16px}
-  }
 
   .back-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 20px}
   .back-link{font-size:14px;color:#3b82f6;text-decoration:none}
   .back-link:hover{text-decoration:underline}
 
   /* LINE HERO */
-  .line-hero{background:#1a1a1a;padding:24px 20px 0;color:#fff}
+  .line-hero{background:#fff;padding:24px 20px 0;color:#1a1a1a;border-bottom:1px solid #e5e7eb}
   .line-hero-inner{max-width:680px;margin:0 auto}
   .line-badge-large{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;margin-bottom:12px;overflow:hidden;flex-shrink:0}
   .line-badge-large img{width:64px;height:64px;object-fit:cover;border-radius:50%}
@@ -80,7 +25,7 @@ function toggleMobileNav(){
   /* TABS */
   .tabs{display:flex;gap:2px;max-width:680px;margin:0 auto}
   .tab{padding:12px 20px;font-size:15px;font-weight:600;color:#94a3b8;cursor:pointer;border-bottom:3px solid transparent;transition:all .15s}
-  .tab.active{color:#fff;border-bottom-color:#fff}
+  .tab.active{color:#16213e;border-bottom-color:#16213e}
   .tab-count{background:#ef4444;color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:6px}
 
   .page{max-width:680px;margin:0 auto;padding:24px 16px 48px}
@@ -121,106 +66,17 @@ function toggleMobileNav(){
 </style>
 </head>
 <body>
-<header>
-  <a href="/" class="hdr-logo">
-    <img src="https://alerts.citymetro.xyz/logo.png" alt="City Metro">
-    <span class="hdr-logo-text">City Metro</span>
-  </a>
-  <nav class="hdr-nav">
-    <a href="https://citymetro.xyz" class="nav-link">Home</a>
-    <div class="nav-dropdown">
-      <button class="nav-link" onclick="toggleDropdown(this)">About <span class="dd-arrow">⌄</span></button>
-      <div class="nav-dd-menu">
-        <a href="https://citymetro.xyz/contact">Contact</a>
-        <a href="https://citymetro.xyz/rail-and-bus-lines/">Rail and Bus Lines</a>
-        <a href="https://shop.citymetro.xyz">City Metro Shop</a>
-        <a href="https://citymetro.xyz/transit-museum">Transit Museum</a>
-        <a href="https://support.citymetro.xyz">City Metro Support</a>
-        <a href="#">Republic State Railways</a>
-        <a href="https://metrolink.citymetro.xyz">City MetroLink</a>
-        <a href="https://citymetro.xyz/advertising-sponsorships-filming">Advertising, Sponsorships &amp; Filming</a>
-      </div>
-    </div>
-    <a href="https://citymetro.xyz/fares" class="nav-link">Fares</a>
-    <div class="nav-dropdown">
-      <button class="nav-link" onclick="toggleDropdown(this)">Ride <span class="dd-arrow">⌄</span></button>
-      <div class="nav-dd-menu">
-        <a href="https://livearrivals.citymetro.xyz">Arrivals</a>
-        <a href="https://map.citymetro.xyz">Metro Map</a>
-        <a href="https://trip-planner.citymetro.xyz">Trip Planner</a>
-        <a href="/">Transit Alerts</a>
-      </div>
-    </div>
-    <div class="nav-dropdown">
-      <button class="nav-link" onclick="toggleDropdown(this)">Safety <span class="dd-arrow">⌄</span></button>
-      <div class="nav-dd-menu">
-        <a href="https://police.citymetro.xyz">Transit Police</a>
-        <a href="https://lcpolice.wordpress.com/">Lego City Police</a>
-        <a href="https://lcsdonline.wordpress.com/">LCSD</a>
-      </div>
-    </div>
-  </nav>
-  <div class="hdr-right">
-    <span class="hdr-updated" id="lastUpdated"></span>
-    <a href="../portal.html" class="hdr-admin">Notifications</a>
-    <a href="../admin.html" class="hdr-admin">Admin</a>
-    <a href="#" class="contact-btn">Contact Us</a>
-    <button class="hdr-hamburger" onclick="toggleMobileNav()" aria-label="Menu">
-      <span></span><span></span><span></span>
-    </button>
-  </div>
-</header>
-
-<div class="mobile-nav-panel" id="mobileNavPanel">
-  <a href="https://citymetro.xyz" class="nav-link">Home</a>
-  <div class="nav-dropdown">
-    <button class="nav-link" onclick="toggleDropdown(this)">About <span class="dd-arrow">⌄</span></button>
-    <div class="nav-dd-menu">
-      <a href="https://citymetro.xyz/contact">Contact</a>
-      <a href="https://citymetro.xyz/rail-and-bus-lines/">Rail and Bus Lines</a>
-      <a href="https://shop.citymetro.xyz">City Metro Shop</a>
-      <a href="https://citymetro.xyz/transit-museum">Transit Museum</a>
-      <a href="https://support.citymetro.xyz">City Metro Support</a>
-      <a href="#">Republic State Railways</a>
-      <a href="https://metrolink.citymetro.xyz">City MetroLink</a>
-      <a href="https://citymetro.xyz/advertising-sponsorships-filming">Advertising, Sponsorships &amp; Filming</a>
-    </div>
-  </div>
-  <a href="https://citymetro.xyz/fares" class="nav-link">Fares</a>
-  <div class="nav-dropdown">
-    <button class="nav-link" onclick="toggleDropdown(this)">Ride <span class="dd-arrow">⌄</span></button>
-    <div class="nav-dd-menu">
-      <a href="https://livearrivals.citymetro.xyz">Arrivals</a>
-      <a href="https://map.citymetro.xyz">Metro Map</a>
-      <a href="https://trip-planner.citymetro.xyz">Trip Planner</a>
-      <a href="/">Transit Alerts</a>
-    </div>
-  </div>
-  <div class="nav-dropdown">
-    <button class="nav-link" onclick="toggleDropdown(this)">Safety <span class="dd-arrow">⌄</span></button>
-    <div class="nav-dd-menu">
-      <a href="https://police.citymetro.xyz">Transit Police</a>
-      <a href="https://lcpolice.wordpress.com/">Lego City Police</a>
-      <a href="https://lcsdonline.wordpress.com/">LCSD</a>
-    </div>
-  </div>
-  <hr>
-  <div class="mobile-extra">
-    <a href="../portal.html" class="hdr-admin" style="text-align:center">Notifications</a>
-    <a href="../admin.html" class="hdr-admin" style="text-align:center">Admin</a>
-    <a href="#" class="contact-btn">Contact Us</a>
-  </div>
-</div>
+<script src="/site.js"></script>
 
 <div class="back-bar">
   <a href="../index.html" class="back-link">‹ Back to Alerts</a>
 </div>
-<div id="hero"><div style="background:#1a1a1a;height:140px"></div></div>
+<div id="hero"><div style="background:#fff;height:140px"></div></div>
 <div class="page" id="page"><div class="loading">Loading…</div></div>
 
 <script>
 const slug=new URLSearchParams(location.search).get('id');
-let lineData=null,lineIncidents=[],lineMaintenance=[];
+let lineData=null,lineIncidents=[],lineMaintenance=[],lineAdvisories=[];
 
 function fmtTime(iso){
   if(!iso)return '—';
@@ -245,7 +101,10 @@ async function load(){
     document.title=`${lineData.name} — City Metro`;
     lineIncidents=incidents.filter(i=>i.status!=='resolved'&&(i.affectedLines||[]).includes(lineData.id));
     lineMaintenance=maintenance.filter(m=>m.status!=='completed'&&m.status!=='cancelled'&&(m.affectedLines||[]).includes(lineData.id));
-    const alertTotal=lineIncidents.length+lineMaintenance.length;
+    const adv=await fetch(`${API_BASE}/api/advisories`).then(r=>r.json()).catch(()=>[]);
+    lineAdvisories=(Array.isArray(adv)?adv:[]).filter(a=>Date.parse(a.endTime)>Date.now()&&(a.showEarly||Date.parse(a.startTime)<=Date.now())
+      &&(!(a.affectedLines||[]).length||a.affectedLines.includes(lineData.id)));
+    const alertTotal=lineIncidents.length+lineMaintenance.length+lineAdvisories.length;
     const badge=lineData.iconUrl
       ?`<div class="line-badge-large"><img src="${lineData.iconUrl}" alt="${lineData.name}"></div>`
       :`<div class="line-badge-large" style="background:${lineData.color||'#64748b'}">${(lineData.name||'').charAt(0).toUpperCase()}</div>`;
@@ -311,6 +170,16 @@ ${stops.length>=2?`
 
       <div class="tab-panel" id="panel-alerts">
         ${alertTotal===0?`<div class="card"><div class="card-body"><div class="empty-alerts">✅ No active alerts for ${lineData.name}.</div></div></div>`:''}
+        ${lineAdvisories.map(a=>`
+          <a class="alert-item card" style="padding:14px 18px" href="../advisory.html?id=${encodeURIComponent(a.id)}">
+            <div class="alert-dot" style="background:#2563eb"></div>
+            <div style="flex:1">
+              <div class="alert-title">${siteEsc(a.title)}</div>
+              <div class="alert-meta">${siteEsc(a.category)}, ${fmtTime(a.startTime)} – ${fmtTime(a.endTime)}</div>
+            </div>
+            <span style="color:#bbb">›</span>
+          </a>
+        `).join('')}
         ${lineIncidents.map(i=>`
           <a class="alert-item card" style="padding:14px 18px" href="../incident.html?id=${i.id}">
             <div class="alert-dot ad-${i.level}"></div>
