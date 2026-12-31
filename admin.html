@@ -1701,9 +1701,10 @@ async function deleteMaintenance(id) {
 // ─── LINE / WAYPOINT PICKERS ──────────────────────────────────────────────────
 function renderLinePicker(containerId, selected, prefix) {
   const container = document.getElementById(containerId);
-  const everyLine = allLines.length > 0 && allLines.every(l => selected.includes(l.id));
+  const service = serviceLineIds();
+  const everyLine = service.length > 0 && service.every(id => selected.includes(id));
   container.innerHTML = `
-    <div class="line-pick-all ${everyLine ? 'selected' : ''}" title="Affects every line - all subscribers are notified"
+    <div class="line-pick-all ${everyLine ? 'selected' : ''}" title="All rail and bus lines - all subscribers are notified"
       onclick="toggleAllLines('${containerId}','${prefix}')">All lines</div>
   ` + allLines.map(line => `
     <div class="line-pick-item ${selected.includes(line.id) ? 'selected' : ''}" data-line-id="${esc(line.id)}"
@@ -1715,9 +1716,16 @@ function renderLinePicker(containerId, selected, prefix) {
   `).join('');
 }
 
+// "All lines" means rail and bus. Accessibility lines are only ever picked one by one.
+function serviceLineIds() {
+  return allLines.filter(l => l.type !== 'accessibility').map(l => l.id);
+}
+
 function toggleAllLines(containerId, prefix) {
   const selected = getSelectedLines(containerId);
-  const next = selected.length === allLines.length ? [] : allLines.map(l => l.id);
+  const service = serviceLineIds();
+  const others = selected.filter(id => !service.includes(id));
+  const next = service.every(id => selected.includes(id)) ? others : [...service, ...others];
   renderLinePicker(containerId, next, prefix);
   if (prefix === 'sub') return;
   renderWaypointPicker(`${prefix}_waypoints`, next, getSelectedWaypoints(`${prefix}_waypoints`));
