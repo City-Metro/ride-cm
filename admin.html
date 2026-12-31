@@ -2,527 +2,2153 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>City Metro — Alert Notifications</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>City Metro — Alerts Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
 <script>
   // Worker URL - trailing slash is removed automatically
   const API_BASE = 'https://api.alerts.citymetro.xyz'.replace(/\/+$/, '');
-
 </script>
 <script src="config.js"></script>
 <script src="auth.js"></script>
+
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  [hidden]{display:none !important}
-  html{scroll-padding-top:90px}
-  body{font-family:Helvetica Neue,Helvetica,Arial,sans-serif;background:#eef3f8;color:#1a1a1a;min-height:100vh}
-  :focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+  :root {
+    --bg: #0f172a;
+    --sidebar: #0a0f1e;
+    --surface: #1e293b;
+    --surface2: #263348;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --faint: #475569;
+    --accent: #3b82f6;
+    --accent-h: #2563eb;
 
-  .account-bar{display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:10px 20px;background:#fff;border-bottom:1px solid #e5e7eb;font-size:13px;color:#64748b}
-  #who{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .account-bar a{color:#64748b}
+    --operational: #22c55e;
+    --degraded:    #eab308;
+    --major:       #f97316;
+    --critical:    #ef4444;
+    --emergency:   #b91c1c;
+    --maintenance: #a855f7;
+  }
 
-  /* MESSAGE BAR (same look as the announcement bar) */
-  .msg-bar{display:none;align-items:center;justify-content:center;padding:11px 20px;font-size:14px;font-weight:700;text-align:center;background:#cfe2f7;color:#16213e}
-  .msg-bar.show{display:flex}
-  .msg-bar.ok{background:#dcfce7;color:#15803d}
-  .msg-bar.err{background:#fee2e2;color:#b91c1c}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  /* INTRO STRIP (same layout as the status banner) */
-  .intro{padding:16px 20px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #bfdbfe;background:#eff6ff}
-  .intro-icon{font-size:24px;flex-shrink:0}
-  .intro .st-label{font-size:17px;font-weight:700;color:#1e40af}
-  .intro .st-desc{font-size:13px;color:#64748b;margin-top:2px;word-break:break-word}
+  body {
+    font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
 
-  /* PAGE */
-  .page{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+  /* ── LOGIN ───────────────────────────────────────────────── */
+  #loginScreen {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 60%, #1e1b4b 100%);
+  }
 
-  /* SECTION */
-  .section{margin-bottom:20px;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);background:#fff}
-  .section-hdr{background:#fff;color:#1a1a1a;border-bottom:1px solid #efefef;padding:14px 20px;display:flex;align-items:center;gap:10px}
-  .section-hdr-icon{font-size:20px}
-  .section-hdr-title{font-size:18px;font-weight:700;letter-spacing:.3px;flex:1}
+  .login-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+    max-width: 380px;
+  }
 
-  .hdr-actions button{background:none;border:none;color:#2563eb;font:inherit;font-size:13px;cursor:pointer;padding:2px 0}
-  .hdr-actions button:hover{text-decoration:underline}
-  .hdr-actions button + button{margin-left:14px}
+  .login-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
 
-  .group-label{background:#f8fafc;color:#64748b;font-size:12px;font-weight:700;padding:8px 18px;border-bottom:1px solid #efefef}
-  .hint-row{background:#fff;padding:12px 18px;font-size:13px;color:#64748b;border-bottom:1px solid #efefef}
+  .logo-mark {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
 
-  /* ROWS */
-  .row{background:#fff;display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #efefef;cursor:pointer;transition:background .1s}
-  .row:last-child{border-bottom:0}
-  .row:hover{background:#f9f9f9}
-  .row:has(input:focus-visible){outline:3px solid #93c5fd;outline-offset:-3px}
-  .row.on{background:#eff6ff}
-  .row-name{flex:1;font-size:16px;font-weight:600}
-  .row-sub{font-size:12px;color:#94a3b8;font-weight:400;display:block}
-  .row input[type=checkbox]{width:22px;height:22px;accent-color:#2563eb;cursor:pointer;flex-shrink:0}
+  .logo-mark svg { width: 26px; height: 26px; }
 
-  .line-badge{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#fff;flex-shrink:0;overflow:hidden}
-  .line-badge img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-  .line-badge.sm{width:28px;height:28px;font-size:13px}
+  .logo-text-wrap { line-height: 1; }
+  .logo-city { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; font-weight: 800; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; }
+  .logo-sub  { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; font-weight: 600; font-size: 11px; color: var(--accent); letter-spacing: 3px; text-transform: uppercase; }
 
-  /* "EVERYTHING" SWITCH */
-  .switch{position:relative;width:48px;height:28px;flex-shrink:0}
-  .row .switch input[type=checkbox]{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;width:100%;height:100%}
-  .switch .track{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:background .15s;pointer-events:none}
-  .switch .thumb{position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:transform .15s;pointer-events:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-  .switch input:checked ~ .track{background:#2563eb}
-  .switch input:checked ~ .thumb{transform:translateX(20px)}
-  .switch input:focus-visible ~ .track{outline:3px solid #93c5fd;outline-offset:2px}
-  @media(prefers-reduced-motion:reduce){.switch .track,.switch .thumb{transition:none}}
+  .login-title { font-size: 15px; color: var(--muted); margin-bottom: 24px; }
 
-  .picker.off{opacity:.45;pointer-events:none}
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .5px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
 
-  /* STATION CHIPS */
-  .stn-group{background:#fff;border-bottom:1px solid #efefef;padding:14px 18px}
-  .stn-group:last-child{border-bottom:0}
-  .stn-hdr{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;margin-bottom:10px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #cbd5e1;border-radius:999px;font-size:13px;cursor:pointer;background:#fff;user-select:none}
-  .chip:hover{background:#f8fafc}
-  .chip input{width:15px;height:15px;accent-color:#2563eb;cursor:pointer}
-  .chip:has(input:checked){background:#eff6ff;border-color:#2563eb}
-  .chip.covered{background:#f1f5f9;border-style:dashed;color:#64748b;cursor:default}
-  .chip.covered input{cursor:default}
-  .chip:has(input:focus-visible){outline:3px solid #93c5fd;outline-offset:2px}
+  .form-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+    outline: none;
+    transition: border-color .15s;
+  }
 
-  .empty-row{background:#fff;padding:32px;text-align:center;color:#94a3b8;font-size:14px}
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--faint); }
 
-  /* SAVE / SIGN-IN CARD (same as the subscribe box) */
-  .subscribe-box{background:#0f172a;border-radius:12px;padding:28px 24px;color:#fff;margin-bottom:20px}
-  .sub-title{font-size:20px;font-weight:700;margin-bottom:6px}
-  .sub-desc{font-size:13px;color:#94a3b8;margin-bottom:6px}
-  .sub-desc strong{color:#fff}
-  .sub-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-  .sub-btn{display:inline-block;background:#3b82f6;color:#fff;border:none;padding:10px 22px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit}
-  .sub-btn:hover{background:#2563eb}
-  .sub-btn:disabled{background:#334155;color:#94a3b8;cursor:not-allowed}
-  .sub-btn.ghost{background:transparent;border:1px solid #475569;color:#fca5a5}
-  .sub-btn.ghost:hover{background:#1e293b}
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+    cursor: pointer;
+    transition: background .15s;
+    margin-top: 8px;
+  }
+  .btn-primary:hover { background: var(--accent-h); }
 
-  .sms-body{padding:16px 18px;font-size:14px;line-height:1.5;display:grid;gap:12px}
-  .sms-body input[type=tel],.sms-body input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;width:100%;max-width:280px}
-  .sms-body label{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#475569}
-  .sms-body .sub-btn{justify-self:start}
-  .sms-note{font-size:13px;color:#64748b}
+  .login-err { color: var(--critical); font-size: 13px; margin-top: 10px; display: none; }
 
-  footer{text-align:center;font-size:12px;color:#94a3b8;padding:16px;border-top:1px solid #e2e8f0}
+  /* ── APP SHELL ───────────────────────────────────────────── */
+  #app { display: none; flex-direction: column; min-height: 100vh; }
 
-  @media(max-width:600px){
-    .page{padding:16px 12px 40px}
+  /* ── TOPBAR ──────────────────────────────────────────────── */
+  .topbar {
+    height: 60px;
+    background: #fff;
+    color: #101828;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .topbar-logo { display: flex; align-items: center; gap: 10px; }
+  .topbar-badge {
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    text-transform: uppercase;
+  }
+
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+
+  .topbar-btn {
+    font-size: 13px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 5px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+    transition: all .15s;
+    text-decoration: none;
+  }
+  .topbar-btn:hover { color: var(--text); border-color: #475569; }
+
+  .topbar .topbar-badge { background:#f4f6fa; color:#475569; border-color:#e5e7eb; }
+  .topbar .topbar-btn { color:#101828; border-color:#d0d5dd; }
+  .topbar .topbar-btn:hover { background:#f4f6fa; color:#101828; }
+  .mobile-tab { min-width:0; }
+
+  /* ── LAYOUT ──────────────────────────────────────────────── */
+  .layout { display: flex; flex: 1; }
+
+  .sidebar {
+    width: 220px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    padding: 20px 12px;
+    flex-shrink: 0;
+  }
+
+  .nav-section { margin-bottom: 8px; }
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--faint);
+    padding: 0 12px;
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(59,130,246,.15); color: var(--accent); }
+  .nav-item .nav-icon { font-size: 16px; flex-shrink: 0; }
+  .nav-badge { margin-left: auto; background: var(--accent); color: white; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+  .nav-badge.red { background: var(--critical); }
+
+  .main { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+  /* ── PAGE HEADER ─────────────────────────────────────────── */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .page-title {
+    font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  /* ── BUTTONS ─────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+    cursor: pointer;
+    border: none;
+    transition: all .15s;
+  }
+
+  .btn-blue   { background: var(--accent); color: white; }
+  .btn-blue:hover { background: var(--accent-h); }
+  .btn-ghost  { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: #475569; }
+  .btn-red    { background: rgba(239,68,68,.15); color: var(--critical); border: 1px solid rgba(239,68,68,.3); }
+  .btn-red:hover { background: rgba(239,68,68,.25); }
+  .btn-green  { background: rgba(34,197,94,.15); color: var(--operational); border: 1px solid rgba(34,197,94,.3); }
+  .btn-green:hover { background: rgba(34,197,94,.25); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── TABLE ───────────────────────────────────────────────── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody tr:hover { background: rgba(255,255,255,.02); }
+
+  td { padding: 14px 16px; font-size: 13px; vertical-align: top; }
+
+  .td-title { font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .td-desc  { font-size: 12px; color: var(--muted); }
+  .td-time  { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--faint); }
+  .td-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ── BADGES ──────────────────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .badge-minor     { background: rgba(234,179,8,.15);  color: var(--degraded); }
+  .badge-major     { background: rgba(249,115,22,.15); color: var(--major); }
+  .badge-critical  { background: rgba(239,68,68,.15);  color: var(--critical); }
+  .badge-emergency { background: var(--emergency); color: white; }
+
+  .badge-investigating { background: rgba(249,115,22,.15); color: var(--major); }
+  .badge-identified    { background: rgba(234,179,8,.15);  color: var(--degraded); }
+  .badge-monitoring    { background: rgba(59,130,246,.15); color: var(--accent); }
+  .badge-resolved      { background: rgba(34,197,94,.15);  color: var(--operational); }
+
+  .badge-scheduled    { background: rgba(168,85,247,.15); color: var(--maintenance); }
+  .badge-in_progress  { background: var(--maintenance); color: white; }
+  .badge-completed    { background: rgba(34,197,94,.15); color: var(--operational); }
+  .badge-cancelled    { background: rgba(100,116,139,.15); color: var(--muted); }
+
+  .line-dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    flex-shrink: 0;
+  }
+
+  /* ── MODAL ───────────────────────────────────────────────── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    z-index: 200;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+    overflow-y: auto;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 580px;
+    flex-shrink: 0;
+  }
+
+  .modal-header {
+    padding: 20px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: .5px;
+  }
+
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .modal-close:hover { background: var(--surface2); color: var(--text); }
+
+  .modal-body { padding: 20px 24px; }
+
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  select.form-input { cursor: pointer; }
+
+  textarea.form-input { resize: vertical; min-height: 80px; }
+
+  .form-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 16px 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── LINE SELECT ─────────────────────────────────────────── */
+  .line-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .line-pick-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all .12s;
+    user-select: none;
+  }
+
+  .line-pick-item.selected { border-color: currentColor; color: white; }
+
+  .line-pick-all {
+    display: flex; align-items: center; padding: 5px 12px; border-radius: 999px;
+    border: 1px dashed var(--muted); background: transparent; color: var(--muted);
+    cursor: pointer; font-size: 12px; font-weight: 600; user-select: none; transition: all .12s;
+  }
+  .line-pick-all:hover { color: white; border-color: white; }
+  .line-pick-all.selected { background: white; color: var(--bg); border-style: solid; border-color: white; }
+  .sub-all-row { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); margin:14px 0 4px; cursor:pointer; }
+  .sub-all-row input { width:16px; height:16px; accent-color:var(--accent); cursor:pointer; }
+  .src-tag { font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:2px 8px; border-radius:999px; }
+  .src-account { background:rgba(59,130,246,.15); color:var(--accent); }
+  .src-manual  { background:rgba(168,85,247,.15); color:var(--maintenance); }
+  .scope-tag { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:var(--bg); border:1px solid var(--border); margin:0 4px 4px 0; }
+
+  /* ── WAYPOINT SELECT ─────────────────────────────────────── */
+  .waypoint-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    max-height: 120px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  .wp-item {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .1s;
+    user-select: none;
+  }
+
+  .wp-item.selected { background: rgba(59,130,246,.2); border-color: var(--accent); color: var(--accent); }
+
+  /* ── UPDATE TIMELINE ─────────────────────────────────────── */
+  .update-timeline {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .ut-entry {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+
+  .ut-entry:last-child { border-bottom: 0; }
+  .ut-time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--faint); padding-top: 2px; flex-shrink: 0; white-space: nowrap; }
+  .ut-msg  { font-size: 13px; color: var(--muted); }
+
+  /* ── STATS ROW ───────────────────────────────────────────── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+
+  .stat-value { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 700; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── LINES EDITOR ────────────────────────────────────────── */
+  .line-card-editor { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .line-card-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .line-card-row:last-child { margin-bottom: 0; }
+  .lc-field { display: flex; flex-direction: column; gap: 4px; }
+  .lc-label { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--faint); }
+  .line-editor-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+
+  .color-dot { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; border: 2px solid var(--border); cursor: pointer; }
+
+  .wp-tags { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+  .wp-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .wp-tag-del { cursor: pointer; color: var(--faint); font-size: 14px; line-height: 1; }
+  .wp-tag-del:hover { color: var(--critical); }
+
+  /* ── EMPTY ───────────────────────────────────────────────── */
+  .empty { text-align: center; padding: 48px 24px; color: var(--faint); }
+  .empty-icon { font-size: 36px; margin-bottom: 8px; }
+
+  /* ── TOAST ───────────────────────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 300;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all .3s;
+    box-shadow: 0 8px 32px rgba(0,0,0,.5);
+  }
+
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: rgba(34,197,94,.4); color: var(--operational); }
+  #toast.error   { border-color: rgba(239,68,68,.4); color: var(--critical); }
+
+  .subnav { display: none; }
+
+  /* ── MOBILE BOTTOM TAB BAR ───────────────────────────────── */
+  .mobile-tabbar {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--sidebar);
+    border-top: 1px solid var(--border);
+    z-index: 200;
+    padding: 4px 2px;
+  }
+  .mobile-tab {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 2px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .mobile-tab.active { color: var(--accent); }
+  .mobile-tab .mt-icon { font-size: 18px; }
+  .mt-badge {
+    position: absolute;
+    top: 2px; right: 18%;
+    background: var(--critical);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 0 4px;
+    border-radius: 999px;
+    min-width: 14px;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { padding: 16px 14px 84px; }
+    .mobile-tabbar { display: flex; }
+
+    .topbar { padding: 0 14px; }
+    .topbar-right a.topbar-btn { display: none; }
+
+    .page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+
+    .form-row, .form-row.three { grid-template-columns: 1fr; }
+    .line-card-row { flex-direction: column; align-items: stretch; }
+    .line-card-row .lc-field { width: 100% !important; }
+
+    .table-wrap { overflow-x: auto; }
+    table { min-width: 560px; }
+
+    .modal-overlay { padding: 0; align-items: flex-end; }
+    .modal { max-width: 100%; border-radius: 16px 16px 0 0; max-height: 92vh; overflow-y: auto; }
+    .modal-header { padding: 16px 16px 0; }
+    .modal-body { padding: 16px; }
+    .modal-footer { padding: 14px 16px; }
+    .modal-footer .btn { flex: 1; }
+  }
+
+  /* Phone layout */
+  @media (max-width: 768px) {
+    body { overflow-x: hidden; }
+    .layout, .main { min-width: 0; width: 100%; }
+    .main { overflow: visible; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    .mobile-tabbar { padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+    .mobile-tab { min-height: 52px; font-size: 11px; }
+
+    .subnav.show { display: flex; gap: 4px; position: sticky; top: 60px; z-index: 90; padding: 8px 10px; background: var(--sidebar); border-bottom: 1px solid var(--border); }
+    .subnav button { flex: 1; min-width: 0; min-height: 40px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: 600 13px Helvetica Neue, Helvetica, Arial, sans-serif; cursor: pointer; }
+    .subnav button.active { background: var(--surface2); color: var(--text); }
+    .subnav button span { font-size: 11px; color: var(--accent); }
+
+    .page-header { margin-bottom: 18px; }
+    .page-header > .btn { width: 100%; justify-content: center; min-height: 44px; }
+    .page-title { font-size: 22px; }
+
+    /* 16px stops iPhones zooming in when a field is tapped */
+    .form-input { font-size: 16px; min-width: 0; max-width: 100%; }
+    input:not([type=checkbox]):not([type=color]), select, textarea { font-size: 16px !important; }
+    .btn { min-height: 40px; justify-content: center; }
+    .modal-close { width: 40px; height: 40px; }
+    .modal { max-height: 92dvh; }
+    .modal-footer { position: sticky; bottom: 0; background: var(--surface); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+    .line-pick-item, .line-pick-all, .wp-item { min-height: 36px; display: flex; align-items: center; }
+    .waypoint-picker { max-height: 180px; }
+
+    /* Tables become one card per row, so nothing scrolls sideways */
+    .table-wrap { background: none; border: 0; overflow: visible; }
+    table { min-width: 0; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    thead { display: none; }
+    tbody tr { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 0; margin-bottom: 10px; }
+    tbody tr:last-child { border-bottom: 1px solid var(--border); }
+    td { padding: 5px 14px; overflow-wrap: anywhere; }
+    td:not(:first-child):not(:last-child)::before { content: attr(data-label); display: inline-block; min-width: 76px; margin-right: 8px; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    td:last-child { padding-top: 10px; }
+    .td-actions .btn { flex: 1; }
+    .td-time { color: var(--muted); }
+
+    #toast { left: 14px; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateY(200px); }
+    #toast.show { transform: translateY(0); }
+  }
+
+  @media (max-width: 480px) {
+    .login-card { padding: 28px 22px; }
+    .stats-row { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-card { padding: 12px; }
   }
 </style>
 </head>
 <body>
 
-<script src="/site.js?v=6"></script>
-
-<div class="account-bar" id="accountBar" hidden>
-  <span id="who"></span>
-  <a href="admin.html" id="adminLink" hidden>Admin</a>
-</div>
-
-<div class="msg-bar" id="msgBar" role="status"></div>
-
-<!-- Signed in: who/where strip -->
-<div class="intro" id="intro" hidden>
-  <span class="intro-icon">🔔</span>
-  <div>
-    <div class="st-label">Your alert notifications</div>
-    <div class="st-desc">Emails go to <span id="emailTo"></span></div>
+<!-- ─── LOGIN ──────────────────────────────────────────────────────────── -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-mark" style="background:transparent"><img src="data:image/jpeg;base64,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" alt="City Metro" style="width:40px;height:40px;object-fit:contain"></div>
+      <div class="logo-text-wrap">
+        <div class="logo-city">City Metro</div>
+        <div class="logo-sub">Alerts Admin</div>
+      </div>
+    </div>
+    <div class="login-title" id="loginTitle">Sign in with your City Metro account to continue.</div>
+    <button class="btn-primary" id="loginBtn" onclick="doLogin()">Sign in</button>
+    <button class="btn-primary" id="switchBtn" onclick="doLogout()" style="display:none;margin-top:10px;background:transparent;border:1px solid var(--border);color:var(--muted)">Sign out</button>
+    <div class="login-err" id="loginErr"></div>
   </div>
 </div>
 
-<div class="page">
-
-  <!-- Signed out -->
-  <div class="subscribe-box" id="signedOut" hidden>
-    <div class="sub-title">Get alerts for the lines you ride</div>
-    <div class="sub-desc">Sign in with your City Metro account, then choose the lines and stations you want email alerts about.</div>
-    <div class="sub-actions"><button class="sub-btn" id="signInBtn">Sign in</button></div>
+<!-- ─── APP ────────────────────────────────────────────────────────────── -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <img src="/logo.png" alt="City Metro" style="width:36px;height:36px;object-fit:contain">
+      <span class="topbar-badge">ADMIN</span>
+    </div>
+    <div class="topbar-right">
+      <a href="index.html" class="topbar-btn" target="_blank">View Public Page ↗</a>
+      <button class="topbar-btn" onclick="doLogout()">Logout</button>
+    </div>
   </div>
 
-  <!-- Signed in -->
-  <div id="signedIn" hidden>
+  <!-- Phone only: switches between the pages inside a combined tab -->
+  <div class="subnav" id="subnav"></div>
 
-    <div class="section">
-      <div class="section-hdr">
-        <span class="section-hdr-icon">🔔</span>
-        <span class="section-hdr-title">Alert preferences</span>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="nav-section">
+        <span class="nav-section-label">Operations</span>
+        <button class="nav-item active" id="nav-incidents" onclick="showTab('incidents')">
+          <span class="nav-icon">🚨</span> Incidents
+          <span class="nav-badge red" id="nb-incidents">0</span>
+        </button>
+        <button class="nav-item" id="nav-maintenance" onclick="showTab('maintenance')">
+          <span class="nav-icon">🔧</span> Maintenance
+          <span class="nav-badge" id="nb-maintenance">0</span>
+        </button>
+        <button class="nav-item" id="nav-advisories" onclick="showTab('advisories')">
+          <span class="nav-icon">ℹ️</span> Advisories
+          <span class="nav-badge" id="nb-advisories">0</span>
+        </button>
       </div>
-      <label class="row" id="allRow">
-        <span class="row-name">Everything
-          <span class="row-sub">Every line and station, including any added later.</span>
-        </span>
-        <span class="switch">
-          <input type="checkbox" id="allToggle" role="switch">
-          <span class="track"></span><span class="thumb"></span>
-        </span>
-      </label>
+      <div class="nav-section" style="margin-top:8px">
+        <span class="nav-section-label">Configuration</span>
+        <button class="nav-item" id="nav-lines" onclick="showTab('lines')">
+          <span class="nav-icon">🚇</span> Lines
+        </button>
+        <button class="nav-item" id="nav-subscribers" onclick="showTab('subscribers')">
+          <span class="nav-icon">📧</span> Subscribers
+          <span class="nav-badge" id="nb-subs">0</span>
+        </button>
+        <button class="nav-item" id="nav-announcement" onclick="showTab('announcement')">
+          <span class="nav-icon">📢</span> Announcement
+        </button>
+        <button class="nav-item" id="nav-social" onclick="showTab('social')">
+          <span class="nav-icon">📣</span> Social posts
+        </button>
+      </div>
+    </nav>
+
+    <main class="main" id="mainContent">
+      <!-- Tabs rendered here -->
+    </main>
+  </div>
+
+  <nav class="mobile-tabbar" id="mobileTabbar">
+    <button class="mobile-tab active" data-group="alerts" onclick="showTab('incidents')">
+      <span class="mt-icon">🚨</span>Alerts
+    </button>
+    <button class="mobile-tab" data-group="posts" onclick="showTab('announcement')">
+      <span class="mt-icon">📢</span>Posts
+    </button>
+    <button class="mobile-tab" data-group="lines" onclick="showTab('lines')">
+      <span class="mt-icon">🚇</span>Lines
+    </button>
+    <button class="mobile-tab" data-group="subscribers" onclick="showTab('subscribers')">
+      <span class="mt-icon">📧</span>Subs
+    </button>
+  </nav>
+</div>
+
+<!-- ─── MODALS ──────────────────────────────────────────────────────────── -->
+
+<!-- Incident Modal -->
+<div class="modal-overlay" id="incidentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="incidentModalTitle">New Incident</span>
+      <button class="modal-close" onclick="closeModal('incidentModal')">×</button>
     </div>
-
-    <div class="picker" id="picker">
-
-      <div class="section">
-        <div class="section-hdr">
-          <span class="section-hdr-icon">🚇</span>
-          <span class="section-hdr-title">Lines</span>
-          <span class="hdr-actions">
-            <button id="selectAllLines">Select all</button><button id="clearAll">Clear</button>
-          </span>
+    <div class="modal-body">
+      <input type="hidden" id="inc_id">
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input class="form-input" id="inc_title" placeholder="Brief description of the issue">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-input" id="inc_description" placeholder="Detailed information..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Severity Level *</label>
+          <select class="form-input" id="inc_level">
+            <option value="minor">⚠️ Minor</option>
+            <option value="major">🔴 Major</option>
+            <option value="critical">🚨 Critical</option>
+            <option value="emergency">🆘 Emergency</option>
+          </select>
         </div>
-        <div class="hint-row">Get an email for anything that affects the line.</div>
-        <div id="lineList"><div class="empty-row">Loading…</div></div>
-      </div>
-
-      <div class="section">
-        <div class="section-hdr">
-          <span class="section-hdr-icon">📍</span>
-          <span class="section-hdr-title">Stations</span>
+        <div class="form-group">
+          <label class="form-label">Status *</label>
+          <select class="form-input" id="inc_status">
+            <option value="investigating">Investigating</option>
+            <option value="identified">Identified</option>
+            <option value="monitoring">Monitoring</option>
+            <option value="resolved">Resolved</option>
+          </select>
         </div>
-        <div class="hint-row">Also get emails for specific stations. Stations on a line you picked above are already covered.</div>
-        <div id="stationList"><div class="empty-row">Loading…</div></div>
       </div>
-
-    </div>
-
-    <div class="subscribe-box">
-      <div class="sub-title">Save your choices</div>
-      <div class="sub-desc" id="summary"></div>
-      <div class="sub-desc">Incidents and maintenance that affect every line are always emailed to all subscribers.</div>
-      <div class="sub-actions">
-        <button class="sub-btn" id="saveBtn">Start alerts</button>
-        <button class="sub-btn ghost" id="unsubBtn" hidden>Unsubscribe from all alerts</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="section-hdr"><span class="section-hdr-icon">🔔</span><span class="section-hdr-title">Mobile app notifications</span></div>
-      <div class="sms-body">
-        <div id="appDevices" class="sms-note">Loading…</div>
-        <div class="sms-note">These choices are only for phone notifications. Your email choices above are separate.</div>
-        <div id="appLines"></div>
-        <button class="sub-btn" id="appSaveBtn">Save app settings</button>
-        <button class="sub-btn" id="appOffBtn" hidden>Turn off on all my devices</button>
+      <div class="form-section-label">Affected Lines</div>
+      <div class="line-picker" id="inc_lines"></div>
+      <div class="form-section-label">Affected Stations / Waypoints</div>
+      <div class="waypoint-picker" id="inc_waypoints"></div>
+      <div id="inc_updateSection" style="display:none">
+        <div class="form-section-label">Post Update</div>
+        <div id="inc_existingUpdates" class="update-timeline" style="display:none"></div>
+        <div class="form-group">
+          <label class="form-label">Update Message</label>
+          <textarea class="form-input" id="inc_updateMsg" placeholder="What's the latest? Leave blank to update status without a message."></textarea>
+        </div>
       </div>
     </div>
-
-    <div class="section" id="smsSection" hidden>
-      <div class="section-hdr"><span class="section-hdr-icon">📱</span><span class="section-hdr-title">Text alerts</span></div>
-      <div class="sms-body">
-        <div class="sms-note">Texts come from City Metro’s alert number. Every message starts with “City Metro Transit:”. You only get new incidents, a heads-up shortly before maintenance, and when things are resolved. US and Canada only. Message and data rates may apply. Reply STOP to opt out, START to resume.</div>
-        <div id="smsNeedSave">Save your line and station choices above first. Texts follow the same choices.</div>
-        <div id="smsAdd" class="sms-body" style="padding:0" hidden>
-          <input type="tel" id="smsPhone" autocomplete="tel" placeholder="+1 415 555 0123" aria-label="Mobile number with country code">
-          <div class="sms-note">Include the country code: <strong>+1</strong> for US and Canada, then your area code and number.</div>
-          <label><input type="checkbox" id="smsConsent"> I agree to receive City Metro Transit alert texts at this number.</label>
-          <button class="sub-btn" id="smsSendBtn">Text me a code</button>
-        </div>
-        <div id="smsVerify" class="sms-body" style="padding:0" hidden>
-          <input type="text" id="smsCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="Verification code">
-          <button class="sub-btn" id="smsVerifyBtn">Verify number</button>
-        </div>
-        <div id="smsOn" class="sms-body" style="padding:0" hidden>
-          <div>Texts are on for the number ending in <strong id="smsEnding"></strong>.</div>
-          <button class="sub-btn" id="smsRemoveBtn">Stop texts</button>
-        </div>
-        <div class="sms-note" id="smsUsage"></div>
-      </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('incidentModal')">Cancel</button>
+      <button class="btn btn-blue" onclick="saveIncident()">Save Incident</button>
     </div>
-
   </div>
 </div>
 
-<footer>City Metro Transit Authority &nbsp;·&nbsp; Alert Notifications &nbsp;·&nbsp; Powered by Cloudflare Pages</footer>
+<!-- Maintenance Modal -->
+<div class="modal-overlay" id="maintenanceModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="mntModalTitle">New Maintenance</span>
+      <button class="modal-close" onclick="closeModal('maintenanceModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="mnt_id">
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input class="form-input" id="mnt_title" placeholder="e.g. Track replacement on Red Line">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-input" id="mnt_description" placeholder="Details about the maintenance work..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-input" id="mnt_status">
+          <option value="scheduled">Scheduled</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Start Date & Time *</label>
+          <input class="form-input" type="datetime-local" id="mnt_start">
+        </div>
+        <div class="form-group">
+          <label class="form-label">End Date & Time *</label>
+          <input class="form-input" type="datetime-local" id="mnt_end">
+        </div>
+      </div>
+      <div class="form-section-label">Affected Lines</div>
+      <div class="line-picker" id="mnt_lines"></div>
+      <div class="form-section-label">Affected Stations / Waypoints</div>
+      <div class="waypoint-picker" id="mnt_waypoints"></div>
+      <div id="mnt_updateSection" style="display:none">
+        <div class="form-section-label">Post Update</div>
+        <div id="mnt_existingUpdates" class="update-timeline" style="display:none"></div>
+        <div class="form-group">
+          <label class="form-label">Update Message</label>
+          <textarea class="form-input" id="mnt_updateMsg" placeholder="Optional update message..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('maintenanceModal')">Cancel</button>
+      <button class="btn btn-blue" onclick="saveMaintenance()">Save Maintenance</button>
+    </div>
+  </div>
+</div>
+
+<!-- Advisory Modal -->
+<div class="modal-overlay" id="advisoryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="advModalTitle">New Advisory</span>
+      <button class="modal-close" onclick="closeModal('advisoryModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="adv_id">
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input class="form-input" id="adv_title" placeholder="e.g. Additional bus service for New Year's">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea class="form-input" id="adv_description"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <select class="form-input" id="adv_category">
+          <option>Additional service</option>
+          <option>Schedule change</option>
+          <option>Holiday service</option>
+          <option>Special event</option>
+          <option>Station notice</option>
+          <option>General</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Starts *</label>
+          <input class="form-input" type="datetime-local" id="adv_start">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ends *</label>
+          <input class="form-input" type="datetime-local" id="adv_end">
+        </div>
+      </div>
+      <label class="sub-all-row"><input type="checkbox" id="adv_early"> Also show before it starts (marked Upcoming)</label>
+      <label class="sub-all-row"><input type="checkbox" id="adv_notify"> Notify subscribers now (email and app)</label>
+      <div class="form-section-label">Lines (none = general advisory)</div>
+      <div class="line-picker" id="adv_lines"></div>
+      <div class="form-section-label">Stations</div>
+      <div class="waypoint-picker" id="adv_waypoints"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('advisoryModal')">Cancel</button>
+      <button class="btn btn-blue" onclick="saveAdvisory()">Save Advisory</button>
+    </div>
+  </div>
+</div>
+
+<!-- Subscriber Modal -->
+<div class="modal-overlay" id="subscriberModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="subModalTitle">Add Subscriber</span>
+      <button class="modal-close" onclick="closeModal('subscriberModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="sub_id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input class="form-input" type="email" id="sub_email" placeholder="name@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Name</label>
+          <input class="form-input" id="sub_name" placeholder="Optional">
+        </div>
+      </div>
+      <div class="form-group" id="sub_phone_group" hidden>
+        <label class="form-label">Mobile number for texts (with country code)</label>
+        <input class="form-input" type="tel" id="sub_phone" placeholder="+1 415 555 0123">
+        <div style="font-size:12px;color:var(--faint);margin-top:6px">No code needed. Only add people who agreed to texts; they get a confirmation text. Clear the box to stop texts.</div>
+      </div>
+      <label class="sub-all-row"><input type="checkbox" id="sub_all" onchange="subAllChanged()"> Everything: all lines and stations, including any added later</label>
+      <div id="sub_scope">
+        <div class="form-section-label">Lines</div>
+        <div class="line-picker" id="sub_lines"></div>
+        <div class="form-section-label">Stations</div>
+        <div class="waypoint-picker" id="sub_waypoints" style="max-height:160px"></div>
+      </div>
+      <div style="font-size:12px;color:var(--faint);margin-top:12px">Incidents that affect every line are always sent to all subscribers.</div>
+      <label class="sub-all-row" id="sub_confirm_row"><input type="checkbox" id="sub_confirm" checked> Send a confirmation email</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('subscriberModal')">Cancel</button>
+      <button class="btn btn-blue" onclick="saveSubscriber()">Save Subscriber</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
 
 <script>
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let allLines = [];
+let incidents = [];
+let maintenance = [];
+let subscribers = [];
+let advisories = [];
 
-  const GROUPS = [
-    { type: 'rail',          label: 'Rail & Busway' },
-    { type: 'bus',           label: 'Bus' },
-    { type: 'accessibility', label: 'Accessibility' },
-  ];
-  const typeOf = l => (l.type === 'bus' || l.type === 'accessibility') ? l.type : 'rail';
+// ─── AUTH (Authentik SSO) ─────────────────────────────────────────────────────
+// Sign-in happens at auth.citymetro.xyz. Only members of the Authentik admin
+// group get past /api/me -> isAdmin; the Worker re-checks on every request.
+function showLogin(message, denied = false) {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').style.display = '';
+  const err = document.getElementById('loginErr');
+  err.textContent = message || '';
+  err.style.display = message ? 'block' : 'none';
+  document.getElementById('loginBtn').style.display  = denied ? 'none' : '';
+  document.getElementById('switchBtn').style.display = denied ? '' : 'none';
+}
 
-  let lines = [];                        // [{id,name,color,type,iconUrl,waypoints}]
-  let me    = null;                      // {email,name,isAdmin,subscription}
-  const sel = { all: false, lines: new Set(), stations: new Set() };
-  let subscribed = false;
+function doLogin() {
+  MetroAuth.login('/admin');
+}
 
-  // Same badge as the status page
-  function lineBadge(line, small) {
-    const cls = 'line-badge' + (small ? ' sm' : '');
-    if (line.iconUrl) return `<div class="${cls}"><img src="${esc(line.iconUrl)}" alt=""></div>`;
-    const letter = (line.name || line.id).replace(/\s*(line|route)\s*/i, '').trim().charAt(0).toUpperCase();
-    return `<div class="${cls}" style="background:${esc(line.color || '#64748b')}">${esc(letter)}</div>`;
+function doLogout() {
+  MetroAuth.logout();
+}
+
+async function startAdmin() {
+  if (!MetroAuth.isSignedIn()) return showLogin();
+  try {
+    const me = await MetroAuth.api('/api/me');
+    if (!me.isAdmin) {
+      return showLogin(`${me.email || 'This account'} is signed in but is not an alerts administrator.`, true);
+    }
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    loadAll();
+  } catch (e) {
+    showLogin(e.message);
   }
+}
+startAdmin();
 
-  // ── message bar ───────────────────────────────────────────
-  function msg(kind, text) {
-    const b = $('msgBar');
-    b.className = 'msg-bar show ' + (kind || '');
-    b.textContent = text;
+// Keep the Incidents / Maintenance tabs current (e.g. a window flipping to In Progress), every 2 minutes.
+// Skipped while a form is open or on other tabs, so nothing you are typing is lost.
+setInterval(() => {
+  if (document.hidden) return;                                   // background tab: don't spend KV reads
+  if (document.getElementById('app').style.display === 'none') return;
+  if (document.querySelector('.modal-overlay.open')) return;
+  if (currentTab === 'incidents' || currentTab === 'maintenance') loadAll();
+}, 120000);
+
+// ─── FETCH HELPERS ────────────────────────────────────────────────────────────
+async function api(path, method = 'GET', body = null) {
+  try {
+    return await MetroAuth.api(path, method, body);
+  } catch (e) {
+    if (e.code === 'AUTH') showLogin(e.message);
+    throw e;
   }
-  function clearMsg() { $('msgBar').className = 'msg-bar'; }
+}
 
-  // ── views ─────────────────────────────────────────────────
-  function setAuthButtons(signedIn) {
-    const b = $('authBtn');
-    if (b) b.textContent = signedIn ? 'Sign out' : 'Sign in';
+async function loadAll() {
+  try {
+    [allLines, incidents, maintenance, subscribers, advisories] = await Promise.all([
+      api('/api/lines'),
+      api('/api/incidents'),
+      api('/api/maintenance'),
+      api('/api/subscribers'),
+      api('/api/advisories').catch(() => []),   // empty until the Worker is updated
+    ]);
+    updateNavBadges();
+    renderCurrentTab();
+  } catch (e) {
+    toast(e.message, 'error');
   }
+}
 
-  function showSignedOut() {
-    $('signedIn').hidden = true;
-    $('intro').hidden = true;
-    $('signedOut').hidden = false;
-    $('adminLink').hidden = true;
-    $('who').textContent = '';
-    $('accountBar').hidden = true;
-    setAuthButtons(false);
+function updateNavBadges() {
+  const incCount = incidents.filter(i => i.status !== 'resolved').length;
+  const mntCount = maintenance.filter(m => m.status !== 'completed' && m.status !== 'cancelled').length;
+  document.getElementById('nb-incidents').textContent = incCount;
+  document.getElementById('nb-maintenance').textContent = mntCount;
+  document.getElementById('nb-subs').textContent = subscribers.length;
+
+  const advCount = advisories.filter(a => Date.parse(a.endTime) > Date.now()).length;
+  document.getElementById('nb-advisories').textContent = advCount;
+  setMobileBadge('alerts', incCount + mntCount + advCount);
+  renderSubnav();
+}
+
+// Phone tabs that hold more than one page.
+const TAB_GROUPS = {
+  alerts: [['incidents', 'Incidents'], ['maintenance', 'Maintenance'], ['advisories', 'Advisories']],
+  posts:  [['announcement', 'News banner'], ['social', 'Social posts']],
+};
+const groupOf = tab => Object.keys(TAB_GROUPS).find(g => TAB_GROUPS[g].some(([id]) => id === tab)) || tab;
+
+function renderSubnav() {
+  const pages = TAB_GROUPS[groupOf(currentTab)];
+  const el = document.getElementById('subnav');
+  el.classList.toggle('show', !!pages);
+  el.innerHTML = (pages || []).map(([id, label]) => {
+    const count = Number(document.getElementById('nb-' + id)?.textContent) || 0;
+    return `<button type="button" class="${id === currentTab ? 'active' : ''}" onclick="showTab('${id}')">${label}${count ? ` <span>${count}</span>` : ''}</button>`;
+  }).join('');
+}
+
+// Phone tables are drawn as cards, so each cell needs to know its column name.
+function labelCells() {
+  document.querySelectorAll('#mainContent table').forEach(table => {
+    const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    table.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.label = heads[i] || ''; }));
+  });
+}
+new MutationObserver(labelCells).observe(document.getElementById('mainContent'), { childList: true, subtree: true });
+
+function setMobileBadge(tab, count) {
+  const btn = document.querySelector(`.mobile-tab[data-group="${tab}"]`);
+  if (!btn) return;
+  let badge = btn.querySelector('.mt-badge');
+  if (count > 0) {
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'mt-badge';
+      btn.appendChild(badge);
+    }
+    badge.textContent = count;
+  } else if (badge) {
+    badge.remove();
   }
+}
 
-  function showSignedIn() {
-    $('signedOut').hidden = true;
-    $('signedIn').hidden = false;
-    $('intro').hidden = false;
-    $('adminLink').hidden = !me.isAdmin;
-    $('who').textContent = me.name || me.email;
-    $('accountBar').hidden = false;
-    $('emailTo').textContent = me.email || 'no email on your account';
-    setAuthButtons(true);
-    render();
-  }
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+let currentTab = 'incidents';
 
-  // ── rendering ─────────────────────────────────────────────
-  function coveredBy(station) {
-    return lines.find(l => sel.lines.has(l.id) && (l.waypoints || []).includes(station));
-  }
+function showTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById(`nav-${tab}`)?.classList.add('active');
+  document.querySelectorAll('.mobile-tab').forEach(el => el.classList.toggle('active', el.dataset.group === groupOf(tab)));
+  renderSubnav();
+  window.scrollTo(0, 0);
+  renderCurrentTab();
+}
 
-  function render() {
-    $('allToggle').checked = sel.all;
-    $('picker').classList.toggle('off', sel.all);
-    $('picker').setAttribute('aria-disabled', sel.all);
-    $('allRow').classList.toggle('on', sel.all);
+function renderCurrentTab() {
+  const map = { incidents: renderIncidents, maintenance: renderMaintenance, lines: renderLines, subscribers: renderSubscribers, announcement: renderAnnouncement, social: renderSocial, advisories: renderAdvisoriesTab };
+  (map[currentTab] || (() => {}))();
+}
 
-    // lines, grouped like the status page
-    const used = GROUPS.map(g => ({ ...g, items: lines.filter(l => typeOf(l) === g.type) })).filter(g => g.items.length);
-    $('lineList').innerHTML = used.length ? used.map(g => `
-      ${used.length > 1 ? `<div class="group-label">${g.label}</div>` : ''}
-      ${g.items.map(l => `
-        <label class="row ${sel.lines.has(l.id) ? 'on' : ''}">
-          ${lineBadge(l)}
-          <span class="row-name">${esc(l.name)}<span class="row-sub">${(l.waypoints || []).length} stations</span></span>
-          <input type="checkbox" data-line="${esc(l.id)}" ${sel.lines.has(l.id) ? 'checked' : ''} ${sel.all ? 'disabled' : ''} aria-label="${esc(l.name)}">
-        </label>`).join('')}
-    `).join('') : '<div class="empty-row">No lines are set up yet.</div>';
+// ─── INCIDENTS TAB ────────────────────────────────────────────────────────────
+function renderIncidents() {
+  const active = incidents.filter(i => i.status !== 'resolved');
+  const resolved = incidents.filter(i => i.status === 'resolved').slice(0, 10);
 
-    // stations, per line
-    const withStations = lines.filter(l => (l.waypoints || []).length);
-    $('stationList').innerHTML = withStations.length ? withStations.map(l => `
-      <div class="stn-group">
-        <div class="stn-hdr">${lineBadge(l, true)}${esc(l.name)}</div>
-        <div class="chips">
-          ${l.waypoints.map(w => {
-            const cov = coveredBy(w);
-            const on  = sel.stations.has(w) || !!cov;
-            return `<label class="chip ${cov ? 'covered' : ''}" ${cov ? `title="Covered by ${esc(cov.name)}"` : ''}>
-              <input type="checkbox" data-station="${esc(w)}" ${on ? 'checked' : ''} ${(cov || sel.all) ? 'disabled' : ''}>
-              ${esc(w)}
-            </label>`;
-          }).join('')}
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Incidents</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:2px">${active.length} active · ${incidents.length} total</div>
+      </div>
+      <button class="btn btn-blue" onclick="openIncidentModal()">+ New Incident</button>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--critical)">${active.length}</div>
+        <div class="stat-label">Active Incidents</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--major)">${incidents.filter(i=>i.level==='emergency'||i.level==='critical').length}</div>
+        <div class="stat-label">Critical / Emergency</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--operational)">${resolved.length}</div>
+        <div class="stat-label">Recently Resolved</div>
+      </div>
+    </div>
+
+    ${active.length ? `
+      <div style="font-family:Helvetica Neue,sans-serif;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Active</div>
+      <div class="table-wrap" style="margin-bottom:28px">
+        <table>
+          <thead><tr>
+            <th>Incident</th><th>Level</th><th>Status</th><th>Lines</th><th>Created</th><th>Actions</th>
+          </tr></thead>
+          <tbody>
+            ${active.map(i => incidentRow(i)).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : `<div class="empty"><div class="empty-icon">✅</div><div>No active incidents</div></div>`}
+
+    ${resolved.length ? `
+      <div style="font-family:Helvetica Neue,sans-serif;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Recently Resolved</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Incident</th><th>Level</th><th>Lines</th><th>Created</th><th>Actions</th></tr></thead>
+          <tbody>${resolved.map(i => incidentRow(i, true)).join('')}</tbody>
+        </table>
+      </div>
+    ` : ''}
+  `;
+}
+
+function incidentRow(i, resolved = false) {
+  const lineTags = (i.affectedLines || []).map(lid => {
+    const l = allLines.find(x => x.id === lid);
+    return l ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.3);color:${l.color};border:1px solid ${l.color}40;margin-right:4px"><span class="line-dot" style="background:${l.color};width:6px;height:6px;margin-right:0"></span>${l.name}</span>` : lid;
+  }).join('');
+
+  return `
+    <tr>
+      <td><div class="td-title">${i.title}</div><div class="td-desc">${i.description?.slice(0,80) || ''}${i.description?.length > 80 ? '…' : ''}</div></td>
+      <td><span class="badge badge-${i.level}">${i.level}</span></td>
+      <td><span class="badge badge-${i.status}">${i.status.replace('_',' ')}</span></td>
+      <td>${lineTags || '<span style="color:var(--faint);font-size:12px">—</span>'}</td>
+      <td class="td-time">${fmtTime(i.createdAt)}</td>
+      <td><div class="td-actions">
+        <button class="btn btn-ghost btn-sm" onclick="editIncident('${i.id}')">Edit</button>
+        ${!resolved ? `<button class="btn btn-green btn-sm" onclick="quickResolve('${i.id}')">Resolve</button>` : ''}
+        <button class="btn btn-red btn-sm" onclick="deleteIncident('${i.id}')">Delete</button>
+      </div></td>
+    </tr>
+  `;
+}
+
+// ─── MAINTENANCE TAB ──────────────────────────────────────────────────────────
+function renderMaintenance() {
+  const active = maintenance.filter(m => m.status !== 'completed' && m.status !== 'cancelled');
+  const past = maintenance.filter(m => m.status === 'completed' || m.status === 'cancelled').slice(0, 10);
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Maintenance</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:2px">${active.length} scheduled/active · ${maintenance.length} total</div>
+      </div>
+      <button class="btn btn-blue" onclick="openMaintenanceModal()">+ New Maintenance</button>
+    </div>
+
+    ${active.length ? `
+      <div style="font-family:Helvetica Neue,sans-serif;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Upcoming / Active</div>
+      <div class="table-wrap" style="margin-bottom:28px">
+        <table>
+          <thead><tr><th>Window</th><th>Status</th><th>Lines</th><th>Start</th><th>End</th><th>Actions</th></tr></thead>
+          <tbody>${active.map(m => maintenanceRow(m)).join('')}</tbody>
+        </table>
+      </div>
+    ` : `<div class="empty"><div class="empty-icon">🔧</div><div>No upcoming maintenance</div></div>`}
+
+    ${past.length ? `
+      <div style="font-family:Helvetica Neue,sans-serif;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Past</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Window</th><th>Status</th><th>Lines</th><th>Start</th><th>End</th><th>Actions</th></tr></thead>
+          <tbody>${past.map(m => maintenanceRow(m)).join('')}</tbody>
+        </table>
+      </div>
+    ` : ''}
+  `;
+}
+
+function maintenanceRow(m) {
+  const lineTags = (m.affectedLines || []).map(lid => {
+    const l = allLines.find(x => x.id === lid);
+    return l ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:999px;color:${l.color};border:1px solid ${l.color}40;margin-right:4px">${l.name}</span>` : lid;
+  }).join('');
+
+  return `
+    <tr>
+      <td><div class="td-title">${m.title}</div><div class="td-desc">${m.description?.slice(0,60) || ''}…</div></td>
+      <td><span class="badge badge-${m.status}">${m.status.replace('_', ' ')}</span></td>
+      <td>${lineTags || '—'}</td>
+      <td class="td-time">${fmtTime(m.startTime)}</td>
+      <td class="td-time">${fmtTime(m.endTime)}</td>
+      <td><div class="td-actions">
+        <button class="btn btn-ghost btn-sm" onclick="editMaintenance('${m.id}')">Edit</button>
+        <button class="btn btn-red btn-sm" onclick="deleteMaintenance('${m.id}')">Delete</button>
+      </div></td>
+    </tr>
+  `;
+}
+
+// ─── ADVISORIES ───────────────────────────────────────────────────────────────
+function advState(a) {
+  if (Date.parse(a.endTime) <= Date.now()) return ['completed', 'Ended'];
+  if (Date.parse(a.startTime) > Date.now()) return ['scheduled', 'Upcoming'];
+  return ['monitoring', 'Active'];
+}
+
+function renderAdvisoriesTab() {
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <div class="page-title">Advisories</div>
+      <button class="btn btn-blue" onclick="openAdvisoryModal()">+ New Advisory</button>
+    </div>
+    ${advisories.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Advisory</th><th>Status</th><th>Start</th><th>End</th><th>Actions</th></tr></thead>
+          <tbody>${advisories.map(a => `
+            <tr>
+              <td><div class="td-title">${esc(a.title)}</div><div class="td-desc">${esc(a.category)}</div></td>
+              <td><span class="badge badge-${advState(a)[0]}">${advState(a)[1]}</span></td>
+              <td class="td-time">${fmtTime(a.startTime)}</td>
+              <td class="td-time">${fmtTime(a.endTime)}</td>
+              <td><div class="td-actions">
+                <button class="btn btn-ghost btn-sm" onclick="openAdvisoryModal('${esc(a.id)}')">Edit</button>
+                <button class="btn btn-red btn-sm" onclick="deleteAdvisory('${esc(a.id)}')">Delete</button>
+              </div></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>` : `<div class="empty"><div class="empty-icon">ℹ️</div><div>No advisories yet</div></div>`}
+  `;
+}
+
+function openAdvisoryModal(id = null) {
+  const a = advisories.find(x => x.id === id);
+  const set = (field, v) => document.getElementById('adv_' + field).value = v;
+  document.getElementById('advModalTitle').textContent = a ? 'Edit Advisory' : 'New Advisory';
+  set('id', a?.id || '');
+  set('title', a?.title || '');
+  set('description', a?.description || '');
+  set('category', a?.category || 'Additional service');
+  set('start', a ? toLocalDT(a.startTime) : '');
+  set('end', a ? toLocalDT(a.endTime) : '');
+  document.getElementById('adv_early').checked = !!a?.showEarly;
+  document.getElementById('adv_notify').checked = false;   // only ever sends when you tick it
+  renderLinePicker('adv_lines', a?.affectedLines || [], 'adv');
+  renderWaypointPicker('adv_waypoints', a?.affectedLines || [], a?.affectedWaypoints || []);
+  openModal('advisoryModal');
+}
+
+async function saveAdvisory() {
+  const val = field => document.getElementById('adv_' + field).value.trim();
+  const id = val('id'), title = val('title'), start = val('start'), end = val('end');
+  if (!title) return toast('Title is required', 'error');
+  if (!start || !end) return toast('Start and end times are required', 'error');
+  if (new Date(end) <= new Date(start)) return toast('End must be after start', 'error');
+  const body = {
+    title, description: val('description'), category: val('category'),
+    startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(),
+    showEarly: document.getElementById('adv_early').checked,
+    notify: document.getElementById('adv_notify').checked,
+    affectedLines: getSelectedLines('adv_lines'),
+    affectedWaypoints: getSelectedWaypoints('adv_waypoints'),
+  };
+  try {
+    await api(id ? `/api/advisories/${id}` : '/api/advisories', id ? 'PUT' : 'POST', body);
+    closeModal('advisoryModal');
+    toast(body.notify ? 'Advisory saved, notifying subscribers' : 'Advisory saved', 'success');
+    await loadAll();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteAdvisory(id) {
+  if (!confirm('Delete this advisory?')) return;
+  try {
+    await api(`/api/advisories/${id}`, 'DELETE');
+    toast('Advisory deleted', 'success');
+    await loadAll();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ─── LINES TAB ────────────────────────────────────────────────────────────────
+function renderLines() {
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <div class="page-title">Lines & Stations</div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" onclick="addLine()">+ Add Line</button>
+        <button class="btn btn-blue" onclick="saveLines()">Save Changes</button>
+      </div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:20px">Configure lines, their type (Rail / Bus / Accessibility), slug (used in the line page URL), icon, description, and stations/waypoints.</div>
+    <div id="linesEditor"></div>
+  `;
+  renderLinesEditor();
+}
+
+function renderLinesEditor() {
+  const el = document.getElementById('linesEditor');
+  el.innerHTML = allLines.map((line, i) => `
+    <div class="line-card-editor">
+      <div class="line-card-row">
+        <div class="lc-field">
+          <span class="lc-label">Color</span>
+          <input type="color" value="${line.color}" class="color-dot" style="background:${line.color}"
+            onchange="allLines[${i}].color=this.value;this.style.background=this.value">
         </div>
-      </div>`).join('') : '<div class="empty-row">No stations are set up yet.</div>';
+        <div class="lc-field" style="flex:1;min-width:160px">
+          <span class="lc-label">Name</span>
+          <input class="form-input" value="${line.name}" oninput="allLines[${i}].name=this.value" placeholder="Line name">
+        </div>
+        <div class="lc-field">
+          <span class="lc-label">Type</span>
+          <select class="form-input" onchange="allLines[${i}].type=this.value">
+            <option value="rail" ${(!line.type||line.type==='rail')?'selected':''}>Rail</option>
+            <option value="bus" ${line.type==='bus'?'selected':''}>Bus</option>
+            <option value="accessibility" ${line.type==='accessibility'?'selected':''}>Accessibility</option>
+          </select>
+        </div>
+        <div class="lc-field" style="width:100px">
+          <span class="lc-label">Slug</span>
+          <input class="form-input" value="${line.slug||''}" oninput="allLines[${i}].slug=this.value" placeholder="a">
+        </div>
+        <button class="btn btn-red btn-sm" onclick="removeLine(${i})">Remove</button>
+      </div>
+      <div class="line-card-row">
+        <div class="lc-field" style="flex:1;min-width:200px">
+          <span class="lc-label">Icon URL (optional)</span>
+          <input class="form-input" value="${line.iconUrl||''}" oninput="allLines[${i}].iconUrl=this.value" placeholder="https://alerts.citymetro.xyz/icons/a.png">
+        </div>
+        <div class="lc-field" style="flex:1;min-width:200px">
+          <span class="lc-label">Description</span>
+          <input class="form-input" value="${line.description||''}" oninput="allLines[${i}].description=this.value" placeholder="Short description shown on the line page">
+        </div>
+      </div>
+      <div class="line-card-row">
+        <div style="flex:1">
+          <span class="lc-label" style="display:block;margin-bottom:6px">Stations / Waypoints</span>
+          <div class="wp-tags" id="wpts_${i}">
+            ${(line.waypoints||[]).map((wp, wi) => `
+              <span class="wp-tag">${wp}
+                <span class="wp-tag-del" onclick="removeWaypoint(${i},${wi})">×</span>
+              </span>
+            `).join('')}
+          </div>
+          <div style="display:flex;gap:6px;margin-top:6px">
+            <input class="form-input" style="flex:1;padding:5px 10px;font-size:12px" id="wpInput_${i}" placeholder="Add station…" onkeydown="if(event.key==='Enter')addWaypoint(${i})">
+            <button class="btn btn-ghost btn-sm" onclick="addWaypoint(${i})">+ Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
 
-    // summary
-    if (sel.all) {
-      $('summary').innerHTML = "You'll get emails about <strong>everything</strong>.";
+function addLine() {
+  allLines.push({ id: `line_${Date.now()}`, name: 'New Line', color: '#64748b', type: 'rail', slug: '', iconUrl: '', description: '', waypoints: [] });
+  renderLinesEditor();
+}
+
+function removeLine(i) {
+  if (!confirm('Remove this line?')) return;
+  allLines.splice(i, 1);
+  renderLinesEditor();
+}
+
+function addWaypoint(lineIdx) {
+  const input = document.getElementById(`wpInput_${lineIdx}`);
+  const val = input.value.trim();
+  if (!val) return;
+  allLines[lineIdx].waypoints.push(val);
+  input.value = '';
+  renderLinesEditor();
+}
+
+function removeWaypoint(lineIdx, wpIdx) {
+  allLines[lineIdx].waypoints.splice(wpIdx, 1);
+  renderLinesEditor();
+}
+
+async function saveLines() {
+  try {
+    await api('/api/lines', 'POST', { lines: allLines });
+    toast('Lines saved!', 'success');
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ─── SUBSCRIBERS TAB ──────────────────────────────────────────────────────────
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+function subscriberScope(s) {
+  if (s.all) return '<span class="scope-tag">Everything</span>';
+  const tags = [
+    ...(s.lines || []).map(id => {
+      const l = allLines.find(x => x.id === id);
+      return `<span class="scope-tag" ${l ? `style="border-color:${esc(l.color)};color:${esc(l.color)}"` : ''}>${esc(l ? l.name : id)}</span>`;
+    }),
+    ...(s.stations || []).map(w => `<span class="scope-tag">${esc(w)}</span>`),
+  ];
+  return tags.join('') || '—';
+}
+
+function renderSubscribers() {
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Subscribers</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:2px">${subscribers.length} subscribers. Incidents that affect every line go to all of them.</div>
+      </div>
+      <button class="btn btn-blue" onclick="openSubscriberModal()">+ Add Subscriber</button>
+    </div>
+    ${subscribers.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Email</th><th>Notified about</th><th>Source</th><th>Subscribed</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${subscribers.map(s => `
+              <tr>
+                <td><div style="font-family:'JetBrains Mono',monospace;font-size:12px">${esc(s.email)}</div>
+                    ${s.name ? `<div class="td-desc">${esc(s.name)}</div>` : ''}</td>
+                <td>${subscriberScope(s)}</td>
+                <td><span class="src-tag ${s.manual ? 'src-manual' : 'src-account'}">${s.manual ? 'Added by admin' : 'Account'}</span></td>
+                <td class="td-time">${fmtDate(s.subscribedAt)}</td>
+                <td><div class="td-actions">
+                  <button class="btn btn-ghost btn-sm" onclick="openSubscriberModal(decodeURIComponent('${encodeURIComponent(s.id)}'))">Edit</button>
+                  <button class="btn btn-red btn-sm" onclick="deleteSubscriber('${encodeURIComponent(s.id)}')">Remove</button>
+                </div></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : `<div class="empty"><div class="empty-icon">📭</div><div>No subscribers yet</div></div>`}
+  `;
+}
+
+function allStationNames() {
+  return [...new Set(allLines.flatMap(l => l.waypoints || []))];
+}
+
+function renderSubStations(selected) {
+  const names = allStationNames();
+  document.getElementById('sub_waypoints').innerHTML = names.length
+    ? names.map(wp => `<div class="wp-item ${selected.includes(wp) ? 'selected' : ''}"
+        onclick="toggleWaypoint('sub_waypoints','${wp.replace(/'/g, "\\'")}')">${esc(wp)}</div>`).join('')
+    : '<span style="font-size:12px;color:var(--faint)">No stations configured yet.</span>';
+}
+
+function subAllChanged() {
+  const on = document.getElementById('sub_all').checked;
+  const scope = document.getElementById('sub_scope');
+  scope.style.opacity = on ? '.4' : '1';
+  scope.style.pointerEvents = on ? 'none' : '';
+}
+
+function openSubscriberModal(id = null) {
+  const s = id ? subscribers.find(x => x.id === id) : null;
+  document.getElementById('subModalTitle').textContent = s ? 'Edit Subscriber' : 'Add Subscriber';
+  document.getElementById('sub_id').value    = s?.id || '';
+  document.getElementById('sub_email').value = s?.email || '';
+  document.getElementById('sub_email').disabled = !!s && !s.manual;   // signed-in users' email comes from their account
+  document.getElementById('sub_name').value  = s?.name || '';
+  document.getElementById('sub_all').checked = !!s?.all;
+  renderLinePicker('sub_lines', s?.lines || [], 'sub');
+  renderSubStations(s?.stations || []);
+  document.getElementById('sub_confirm_row').style.display = s ? 'none' : 'flex';
+  document.getElementById('sub_confirm').checked = true;
+  subAllChanged();
+  openModal('subscriberModal');
+  loadSubPhone(s?.id);
+}
+
+async function loadSubPhone(id) {
+  const box = document.getElementById('sub_phone');
+  box.value = box.dataset.saved = '';
+  try {
+    const r = await api('/api/sms/admin');
+    document.getElementById('sub_phone_group').hidden = r.enabled === false;
+    if (id && document.getElementById('sub_id').value === id) box.value = box.dataset.saved = r.phones[id] || '';
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function saveSubscriber() {
+  const id = document.getElementById('sub_id').value;
+  const body = {
+    name:     document.getElementById('sub_name').value.trim(),
+    all:      document.getElementById('sub_all').checked,
+    lines:    getSelectedLines('sub_lines'),
+    stations: getSelectedWaypoints('sub_waypoints'),
+  };
+  if (!id || !document.getElementById('sub_email').disabled) body.email = document.getElementById('sub_email').value.trim();
+  if (!id && !body.email) return toast('Email is required', 'error');
+  if (!body.all && !body.lines.length && !body.stations.length)
+    return toast('Pick at least one line or station, or choose Everything', 'error');
+  if (!id) body.sendConfirmation = document.getElementById('sub_confirm').checked;
+
+  try {
+    const saved = id ? await api(`/api/subscribers/${encodeURIComponent(id)}`, 'PUT', body)
+                     : await api('/api/subscribers', 'POST', body);
+    toast(id ? 'Subscriber updated' : 'Subscriber added', 'success');
+    const box = document.getElementById('sub_phone');
+    if (box.value.trim() !== (box.dataset.saved || '')) {
+      try {
+        const r = await api('/api/sms/admin', 'PUT', { id: saved.id, phone: box.value.trim() });
+        if (r.confirmed === false) alert('Number saved, but the confirmation text did not send.\n\n' + (r.reason || 'No reason returned. Deploy the latest worker.js.'));
+      } catch (e) { toast('Subscriber saved, but not the number: ' + e.message, 'error'); }
+    }
+    closeModal('subscriberModal');
+    await loadAll();
+    renderSubscribers();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteSubscriber(idEncoded) {
+  if (!confirm('Remove this subscriber? They will stop receiving alerts.')) return;
+  try {
+    await api(`/api/subscribers/${idEncoded}`, 'DELETE');
+    toast('Subscriber removed', 'success');
+    await loadAll();
+    renderSubscribers();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ─── INCIDENT MODAL ───────────────────────────────────────────────────────────
+function openIncidentModal(id = null) {
+  const inc = id ? incidents.find(i => i.id === id) : null;
+  document.getElementById('incidentModalTitle').textContent = inc ? 'Edit Incident' : 'New Incident';
+  document.getElementById('inc_id').value = inc?.id || '';
+  document.getElementById('inc_title').value = inc?.title || '';
+  document.getElementById('inc_description').value = inc?.description || '';
+  document.getElementById('inc_level').value = inc?.level || 'minor';
+  document.getElementById('inc_status').value = inc?.status || 'investigating';
+
+  // Line picker
+  renderLinePicker('inc_lines', inc?.affectedLines || [], 'inc');
+  renderWaypointPicker('inc_waypoints', inc?.affectedLines || [], inc?.affectedWaypoints || []);
+
+  const updateSection = document.getElementById('inc_updateSection');
+  const existingUpdates = document.getElementById('inc_existingUpdates');
+  if (inc) {
+    updateSection.style.display = 'block';
+    document.getElementById('inc_updateMsg').value = '';
+    if (inc.updates?.length) {
+      existingUpdates.style.display = 'block';
+      existingUpdates.innerHTML = inc.updates.slice().reverse().map(u => `
+        <div class="ut-entry">
+          <span class="ut-time">${fmtTime(u.timestamp)}</span>
+          <span class="badge badge-${u.status}" style="flex-shrink:0">${u.status}</span>
+          <span class="ut-msg">${u.message}</span>
+        </div>
+      `).join('');
     } else {
-      const parts = [];
-      const ln = lines.filter(l => sel.lines.has(l.id)).map(l => l.name);
-      const st = [...sel.stations].filter(s => !coveredBy(s));
-      if (ln.length) parts.push(ln.map(esc).join(', '));
-      if (st.length) parts.push((st.length === 1 ? 'station ' : 'stations ') + st.map(esc).join(', '));
-      $('summary').innerHTML = parts.length
-        ? `You'll get emails about <strong>${parts.join(' and ')}</strong>.`
-        : 'Nothing selected yet. Pick lines or stations, or turn on Everything.';
+      existingUpdates.style.display = 'none';
     }
-
-    const nothing = !sel.all && !sel.lines.size && !sel.stations.size;
-    $('saveBtn').disabled = nothing;
-    $('saveBtn').textContent = subscribed ? 'Save changes' : 'Start alerts';
-    $('unsubBtn').hidden = !subscribed;
-    renderSms();
+  } else {
+    updateSection.style.display = 'none';
   }
 
-  // ── interaction ───────────────────────────────────────────
-  $('allToggle').addEventListener('change', e => { sel.all = e.target.checked; clearMsg(); render(); });
+  openModal('incidentModal');
+}
 
-  $('lineList').addEventListener('change', e => {
-    const id = e.target.dataset.line;
-    if (!id) return;
-    e.target.checked ? sel.lines.add(id) : sel.lines.delete(id);
-    clearMsg(); render();
-  });
+function editIncident(id) { openIncidentModal(id); }
 
-  $('stationList').addEventListener('change', e => {
-    const s = e.target.dataset.station;
-    if (!s) return;
-    e.target.checked ? sel.stations.add(s) : sel.stations.delete(s);
-    clearMsg(); render();
-  });
+async function saveIncident() {
+  const id = document.getElementById('inc_id').value;
+  const body = {
+    title: document.getElementById('inc_title').value.trim(),
+    description: document.getElementById('inc_description').value.trim(),
+    level: document.getElementById('inc_level').value,
+    status: document.getElementById('inc_status').value,
+    affectedLines: getSelectedLines('inc_lines'),
+    affectedWaypoints: getSelectedWaypoints('inc_waypoints'),
+    updateMessage: document.getElementById('inc_updateMsg')?.value?.trim() || undefined,
+  };
 
-  $('selectAllLines').addEventListener('click', () => { lines.filter(l => typeOf(l) !== 'accessibility').forEach(l => sel.lines.add(l.id)); clearMsg(); render(); });
-  $('clearAll').addEventListener('click', () => { sel.lines.clear(); sel.stations.clear(); clearMsg(); render(); });
+  if (!body.title) return toast('Title is required', 'error');
 
-  const signIn  = () => MetroAuth.login('/portal');
-  const onAuth  = () => MetroAuth.isSignedIn() ? MetroAuth.logout() : signIn();
-  $('signInBtn').addEventListener('click', signIn);
-  $('authBtn')?.addEventListener('click', onAuth);
-  setAuthButtons(MetroAuth.isSignedIn());
-
-  $('saveBtn').addEventListener('click', async () => {
-    const btn = $('saveBtn');
-    btn.disabled = true; btn.textContent = 'Saving…';
-    try {
-      const first = !subscribed;
-      await MetroAuth.api('/api/subscription', 'PUT', {
-        all: sel.all, lines: [...sel.lines], stations: [...sel.stations],
-      });
-      subscribed = true;
-      msg('ok', first ? 'Alerts are on. A confirmation email is on its way.' : 'Your notification choices are saved.');
-    } catch (e) { handleError(e); }
-    render();
-  });
-
-  $('unsubBtn').addEventListener('click', async () => {
-    if (!confirm('Stop all City Metro alert emails?')) return;
-    try {
-      await MetroAuth.api('/api/subscription', 'DELETE');
-      if (sms.enabled !== false) await MetroAuth.api('/api/sms', 'DELETE');
-      sms.ending = null; sms.pending = false;
-      subscribed = false;
-      sel.all = false; sel.lines.clear(); sel.stations.clear();
-      msg('', 'You are unsubscribed. Pick lines or stations any time to turn alerts back on.');
-    } catch (e) { handleError(e); }
-    render();
-  });
-
-  // ── text alerts ───────────────────────────────────────────
-  const sms = { pending: false };
-  function renderSms() {
-    $('smsSection').hidden = sms.enabled === false || !('ending' in sms);
-    $('smsNeedSave').hidden = subscribed || !!sms.ending;
-    $('smsAdd').hidden = !subscribed || !!sms.ending;
-    $('smsVerify').hidden = !subscribed || !!sms.ending || !sms.pending;
-    $('smsOn').hidden = !sms.ending;
-    $('smsEnding').textContent = sms.ending || '';
-    $('smsSendBtn').textContent = sms.pending ? 'Send a new code' : 'Text me a code';
-    $('smsUsage').textContent = sms.limit ? `Admin: ${sms.used} of ${sms.limit} texts used this month.` : '';
-  }
-  async function smsAction(btn, work) {
-    btn.disabled = true;
-    try { await work(); } catch (e) { handleError(e); }
-    btn.disabled = false;
-    renderSms();
-  }
-  $('smsSendBtn').addEventListener('click', e => smsAction(e.target, async () => {
-    await MetroAuth.api('/api/sms/start', 'POST', { phone: $('smsPhone').value, consent: $('smsConsent').checked });
-    sms.pending = true;
-    msg('ok', 'Code sent. Enter it under Text alerts.');
-  }));
-  $('smsVerifyBtn').addEventListener('click', e => smsAction(e.target, async () => {
-    const r = await MetroAuth.api('/api/sms/verify', 'POST', { code: $('smsCode').value });
-    sms.ending = r.ending; sms.pending = false; $('smsCode').value = '';
-    msg('ok', r.confirmed ? 'Number verified. A confirmation text is on its way.' : 'Number verified and texts are on.');
-  }));
-  $('smsRemoveBtn').addEventListener('click', e => smsAction(e.target, async () => {
-    await MetroAuth.api('/api/sms', 'DELETE');
-    sms.ending = null;
-    msg('', 'Text alerts are off.');
-  }));
-
-  // ── mobile app notifications ──────────────────────────────
-  const appBox = () => [...$('appLines').querySelectorAll('input')];
-  function renderApp(r) {
-    $('appDevices').textContent = r.devices
-      ? `Notifications are on for ${r.devices} device${r.devices === 1 ? '' : 's'}.`
-      : 'No devices yet. Open the City Metro app on your phone, sign in, and turn on notifications.';
-    $('appOffBtn').hidden = !r.devices;
-  }
-  async function loadApp() {
-    try {
-      const [r, lines] = await Promise.all([MetroAuth.api('/api/push/prefs'), MetroAuth.api('/api/lines')]);
-      $('appLines').replaceChildren(...[{ id: '*', name: 'All lines' }, ...lines].map(l => {
-        const label = document.createElement('label');
-        const input = Object.assign(document.createElement('input'), { type: 'checkbox', value: l.id,
-          checked: l.id === '*' ? r.all : (r.all && typeOf(l) !== 'accessibility') || r.lines.includes(l.id) });
-        const access = l.id !== '*' && typeOf(l) === 'accessibility';
-        if (access) input.dataset.access = '1';
-        input.onchange = () => {
-          // "All lines" means rail and bus only; accessibility is picked separately.
-          if (l.id === '*') appBox().slice(1).filter(c => !c.dataset.access).forEach(c => { c.checked = input.checked; });
-          else if (!access && !input.checked) appBox()[0].checked = false;
-        };
-        label.append(input, ' ' + l.name);
-        return label;
-      }));
-      renderApp(r);
-    } catch (e) { $('appDevices').textContent = 'App settings are unavailable right now.'; console.warn(e); }
-  }
-  $('appSaveBtn').addEventListener('click', async () => {
-    try {
-      const boxes = appBox(), all = !!boxes[0]?.checked;
-      renderApp(await MetroAuth.api('/api/push/prefs', 'PUT',
-        { all, lines: boxes.slice(1).filter(c => c.checked && (!all || c.dataset.access)).map(c => c.value) }));
-      msg('ok', 'App notification settings saved.');
-    } catch (e) { handleError(e); }
-  });
-  $('appOffBtn').addEventListener('click', async () => {
-    try { await MetroAuth.api('/api/push/prefs', 'DELETE'); renderApp({ devices: 0 }); msg('', 'App notifications are off.'); }
-    catch (e) { handleError(e); }
-  });
-
-  function handleError(e) {
-    if (e.code === 'AUTH') { showSignedOut(); msg('err', e.message); return; }
-    msg('err', e.message);
-  }
-
-  // ── start ─────────────────────────────────────────────────
-  (async function init() {
-    if (new URLSearchParams(location.search).get('unsubscribed') === '1') {
-      msg('', 'You have been unsubscribed from City Metro alerts. Sign in any time to turn them back on.');
-      history.replaceState(null, '', location.pathname);
+  try {
+    if (id) {
+      await api(`/api/incidents/${id}`, 'PUT', body);
+      toast('Incident updated', 'success');
+    } else {
+      await api('/api/incidents', 'POST', body);
+      toast('Incident created — subscribers notified', 'success');
     }
+    closeModal('incidentModal');
+    await loadAll();
+    renderIncidents();
+  } catch (e) { toast(e.message, 'error'); }
+}
 
-    if (!MetroAuth.isSignedIn()) return showSignedOut();
+async function quickResolve(id) {
+  if (!confirm('Mark this incident as resolved?')) return;
+  try {
+    await api(`/api/incidents/${id}`, 'PUT', { status: 'resolved', updateMessage: 'This incident has been resolved.' });
+    toast('Incident resolved', 'success');
+    await loadAll();
+    renderIncidents();
+  } catch (e) { toast(e.message, 'error'); }
+}
 
-    try {
-      const [profile, lineList] = await Promise.all([
-        MetroAuth.api('/api/me'),
-        fetch(API_BASE + '/api/lines').then(r => r.json()),
-      ]);
-      me = profile; lines = lineList;
-      if (me.subscription) {
-        subscribed = true;
-        sel.all = me.subscription.all;
-        me.subscription.lines.forEach(id => sel.lines.add(id));
-        me.subscription.stations.forEach(s => sel.stations.add(s));
+async function deleteIncident(id) {
+  if (!confirm('Delete this incident? This cannot be undone.')) return;
+  try {
+    await api(`/api/incidents/${id}`, 'DELETE');
+    toast('Incident deleted', 'success');
+    await loadAll();
+    renderIncidents();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ─── MAINTENANCE MODAL ────────────────────────────────────────────────────────
+function openMaintenanceModal(id = null) {
+  const m = id ? maintenance.find(x => x.id === id) : null;
+  document.getElementById('mntModalTitle').textContent = m ? 'Edit Maintenance' : 'New Maintenance';
+  document.getElementById('mnt_id').value = m?.id || '';
+  document.getElementById('mnt_title').value = m?.title || '';
+  document.getElementById('mnt_description').value = m?.description || '';
+  document.getElementById('mnt_status').value = m?.status || 'scheduled';
+  document.getElementById('mnt_start').value = m?.startTime ? toLocalDT(m.startTime) : '';
+  document.getElementById('mnt_end').value = m?.endTime ? toLocalDT(m.endTime) : '';
+
+  renderLinePicker('mnt_lines', m?.affectedLines || [], 'mnt');
+  renderWaypointPicker('mnt_waypoints', m?.affectedLines || [], m?.affectedWaypoints || []);
+
+  const updateSection = document.getElementById('mnt_updateSection');
+  const existingUpdates = document.getElementById('mnt_existingUpdates');
+  if (m) {
+    updateSection.style.display = 'block';
+    document.getElementById('mnt_updateMsg').value = '';
+    if (m.updates?.length) {
+      existingUpdates.style.display = 'block';
+      existingUpdates.innerHTML = m.updates.slice().reverse().map(u => `
+        <div class="ut-entry">
+          <span class="ut-time">${fmtTime(u.timestamp)}</span>
+          <span class="ut-msg">${u.message}</span>
+        </div>
+      `).join('');
+    } else {
+      existingUpdates.style.display = 'none';
+    }
+  } else {
+    updateSection.style.display = 'none';
+  }
+
+  openModal('maintenanceModal');
+}
+
+function editMaintenance(id) { openMaintenanceModal(id); }
+
+async function saveMaintenance() {
+  const id = document.getElementById('mnt_id').value;
+  const body = {
+    title: document.getElementById('mnt_title').value.trim(),
+    description: document.getElementById('mnt_description').value.trim(),
+    status: document.getElementById('mnt_status').value,
+    startTime: document.getElementById('mnt_start').value ? new Date(document.getElementById('mnt_start').value).toISOString() : null,
+    endTime: document.getElementById('mnt_end').value ? new Date(document.getElementById('mnt_end').value).toISOString() : null,
+    affectedLines: getSelectedLines('mnt_lines'),
+    affectedWaypoints: getSelectedWaypoints('mnt_waypoints'),
+    updateMessage: document.getElementById('mnt_updateMsg')?.value?.trim() || undefined,
+  };
+
+  if (!body.title) return toast('Title is required', 'error');
+  if (!id && (!body.startTime || !body.endTime)) return toast('Start and end times are required', 'error');
+
+  try {
+    if (id) {
+      await api(`/api/maintenance/${id}`, 'PUT', body);
+      toast('Maintenance updated', 'success');
+    } else {
+      await api('/api/maintenance', 'POST', body);
+      toast('Maintenance created — subscribers notified', 'success');
+    }
+    closeModal('maintenanceModal');
+    await loadAll();
+    renderMaintenance();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteMaintenance(id) {
+  if (!confirm('Delete this maintenance window?')) return;
+  try {
+    await api(`/api/maintenance/${id}`, 'DELETE');
+    toast('Maintenance deleted', 'success');
+    await loadAll();
+    renderMaintenance();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// ─── LINE / WAYPOINT PICKERS ──────────────────────────────────────────────────
+function renderLinePicker(containerId, selected, prefix) {
+  const container = document.getElementById(containerId);
+  const service = serviceLineIds();
+  const everyLine = service.length > 0 && service.every(id => selected.includes(id));
+  container.innerHTML = `
+    <div class="line-pick-all ${everyLine ? 'selected' : ''}" title="All rail and bus lines - all subscribers are notified"
+      onclick="toggleAllLines('${containerId}','${prefix}')">All lines</div>
+  ` + allLines.map(line => `
+    <div class="line-pick-item ${selected.includes(line.id) ? 'selected' : ''}" data-line-id="${esc(line.id)}"
+      style="color:${selected.includes(line.id) ? 'white' : line.color};background:${selected.includes(line.id) ? line.color : 'var(--bg)'};border-color:${line.color}"
+      onclick="toggleLine('${containerId}','${line.id}','${prefix}')">
+      <span class="line-dot" style="background:${selected.includes(line.id) ? 'white' : line.color}"></span>
+      ${line.name}
+    </div>
+  `).join('');
+}
+
+// "All lines" means rail and bus. Accessibility lines are only ever picked one by one.
+function serviceLineIds() {
+  return allLines.filter(l => l.type !== 'accessibility').map(l => l.id);
+}
+
+function toggleAllLines(containerId, prefix) {
+  const selected = getSelectedLines(containerId);
+  const service = serviceLineIds();
+  const others = selected.filter(id => !service.includes(id));
+  const next = service.every(id => selected.includes(id)) ? others : [...service, ...others];
+  renderLinePicker(containerId, next, prefix);
+  if (prefix === 'sub') return;
+  renderWaypointPicker(`${prefix}_waypoints`, next, getSelectedWaypoints(`${prefix}_waypoints`));
+}
+
+function toggleLine(containerId, lineId, prefix) {
+  const el = document.getElementById(containerId);
+  const items = el.querySelectorAll('.line-pick-item');
+  const selected = getSelectedLines(containerId);
+  const idx = selected.indexOf(lineId);
+  if (idx === -1) selected.push(lineId);
+  else selected.splice(idx, 1);
+
+  renderLinePicker(containerId, selected, prefix);
+  if (prefix === 'sub') return;   // subscriber modal lists every station
+  renderWaypointPicker(`${prefix}_waypoints`, selected, getSelectedWaypoints(`${prefix}_waypoints`));
+}
+
+function renderWaypointPicker(containerId, selectedLines, selectedWps) {
+  const container = document.getElementById(containerId);
+  const waypoints = [...new Set(allLines.filter(l => selectedLines.includes(l.id)).flatMap(l => l.waypoints || []))];
+
+  if (!waypoints.length) {
+    container.innerHTML = '<span style="font-size:12px;color:var(--faint)">Select lines first to see available stations.</span>';
+    return;
+  }
+
+  container.innerHTML = waypoints.map(wp => `
+    <div class="wp-item ${selectedWps.includes(wp) ? 'selected' : ''}"
+      onclick="toggleWaypoint('${containerId}','${wp.replace(/'/g,"\\'")}')">
+      ${wp}
+    </div>
+  `).join('');
+}
+
+function toggleWaypoint(containerId, wp) {
+  const container = document.getElementById(containerId);
+  const items = container.querySelectorAll('.wp-item');
+  items.forEach(el => { if (el.textContent.trim() === wp) el.classList.toggle('selected'); });
+}
+
+function getSelectedLines(containerId) {
+  // Read the line ID straight from the element. (It used to match on the visible line name, which
+  // silently dropped lines whose names were duplicated or had stray spaces.)
+  return [...document.getElementById(containerId).querySelectorAll('.line-pick-item.selected')]
+    .map(el => el.dataset.lineId)
+    .filter(Boolean);
+}
+
+function getSelectedWaypoints(containerId) {
+  return [...document.getElementById(containerId).querySelectorAll('.wp-item.selected')]
+    .map(el => el.textContent.trim());
+}
+
+// ─── MODAL HELPERS ────────────────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+
+// ─── ANNOUNCEMENT TAB ─────────────────────────────────────────────────────────
+async function renderAnnouncement() {
+  let current = null;
+  try {
+    const res = await fetch(`${API_BASE}/api/announcement`);
+    current = await res.json();
+  } catch(e) {}
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <div class="page-title">Announcement Banner</div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:24px">
+      Post a sitewide announcement bar at the top of the public status page. Useful for planned outages, urgent notices, or general info.
+    </div>
+
+    ${current ? `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin-bottom:24px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Live Announcement</div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span class="badge badge-${current.type === 'info' ? 'monitoring' : current.type === 'warning' ? 'identified' : 'critical'}">${current.type}</span>
+        <span style="font-size:14px;color:var(--text);flex:1">${current.text}</span>
+        ${current.link ? `<a href="${current.link}" style="font-size:12px;color:var(--accent)" target="_blank">${current.link}</a>` : ''}
+        <button class="btn btn-red btn-sm" onclick="clearAnnouncement()">Clear</button>
+      </div>
+      <div style="font-size:11px;color:var(--faint);margin-top:8px;font-family:'JetBrains Mono',monospace">Set ${fmtTime(current.setAt)}</div>
+    </div>
+    ` : `
+    <div class="empty" style="margin-bottom:24px"><div class="empty-icon">📢</div><div>No active announcement</div></div>
+    `}
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px">
+      <div style="font-size:14px;font-weight:600;margin-bottom:20px">Post New Announcement</div>
+      <div class="form-group">
+        <label class="form-label">Message *</label>
+        <input class="form-input" id="ann_text" placeholder="e.g. Planned maintenance tonight 10pm–2am on the Red Line">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select class="form-input" id="ann_type">
+            <option value="info">ℹ️ Info (blue)</option>
+            <option value="warning">⚠️ Warning (yellow)</option>
+            <option value="critical">🚨 Critical (red)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Link (optional)</label>
+          <input class="form-input" id="ann_link" placeholder="https://...">
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button class="btn btn-blue" onclick="postAnnouncement()">Post Announcement</button>
+        ${current ? `<button class="btn btn-red" onclick="clearAnnouncement()">Clear Current</button>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+async function postAnnouncement() {
+  const text = document.getElementById('ann_text').value.trim();
+  if (!text) return toast('Message is required', 'error');
+  try {
+    await api('/api/announcement', 'POST', {
+      text,
+      type: document.getElementById('ann_type').value,
+      link: document.getElementById('ann_link').value.trim(),
+    });
+    toast('Announcement posted!', 'success');
+    renderAnnouncement();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function clearAnnouncement() {
+  if (!confirm('Remove the announcement banner?')) return;
+  try {
+    await api('/api/announcement', 'DELETE');
+    toast('Announcement cleared', 'success');
+    renderAnnouncement();
+  } catch(e) { toast(e.message, 'error'); }
+}
+// ─── SOCIAL TAB (preview + manual post to Instagram / Mastodon) ───
+const SOC_NAMES = { instagram: 'Instagram', mastodon: 'Mastodon' };
+const SOC_EVENT_LABELS = {
+  incident_created:      'New alert (RIDER ALERT)',
+  incident_updated:      'Update or resolved (RIDER UPDATE)',
+  maintenance_created:   'Planned maintenance announcement',
+  maintenance_started:   'Maintenance started',
+  maintenance_updated:   'Maintenance update',
+  maintenance_completed: 'Maintenance completed',
+};
+const SOC_EVENTS_FOR = {
+  incident:    ['incident_created', 'incident_updated'],
+  maintenance: ['maintenance_created', 'maintenance_started', 'maintenance_updated', 'maintenance_completed'],
+};
+let socPreviewData = null;
+
+function socDefaultEvent(kind, item) {
+  if (kind === 'incident') return item && item.status === 'resolved' ? 'incident_updated' : 'incident_created';
+  return ({ scheduled: 'maintenance_created', in_progress: 'maintenance_started', completed: 'maintenance_completed' })[item && item.status] || 'maintenance_updated';
+}
+
+function renderSocial() {
+  socPreviewData = null;
+  const opt = (kind, x) => `<option value="${kind}|${esc(x.id)}">${esc(x.title)} (${esc(String(x.status).replace('_', ' '))})</option>`;
+  document.getElementById('mainContent').innerHTML = `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Social posts</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:2px">Preview the image and captions, then post to Instagram and Mastodon by hand, for example if an automatic post failed.</div>
+      </div>
+    </div>
+    <div id="soc_status" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px"></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Incident or maintenance</label>
+          <select class="form-input" id="soc_item" onchange="socOnItemChange()">
+            ${incidents.length ? `<optgroup label="Incidents">${incidents.slice(0, 30).map(x => opt('incident', x)).join('')}</optgroup>` : ''}
+            ${maintenance.length ? `<optgroup label="Maintenance">${maintenance.slice(0, 30).map(x => opt('maintenance', x)).join('')}</optgroup>` : ''}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Post as</label>
+          <select class="form-input" id="soc_event"></select>
+        </div>
+      </div>
+      <button class="btn btn-blue" id="soc_gen" onclick="socGeneratePreview()">Generate preview</button>
+    </div>
+    <div id="soc_preview"></div>
+  `;
+  if (!incidents.length && !maintenance.length) {
+    document.getElementById('soc_gen').disabled = true;
+    document.getElementById('soc_item').innerHTML = '<option>Nothing to post yet</option>';
+  } else {
+    socOnItemChange();
+  }
+  loadSocialStatus();
+}
+
+function socSelected() {
+  const [kind, id] = document.getElementById('soc_item').value.split('|');
+  const item = (kind === 'incident' ? incidents : maintenance).find(x => x.id === id);
+  return { kind, id, item };
+}
+
+function socOnItemChange() {
+  const { kind, item } = socSelected();
+  document.getElementById('soc_event').innerHTML = SOC_EVENTS_FOR[kind].map(e => `<option value="${e}">${SOC_EVENT_LABELS[e]}</option>`).join('');
+  document.getElementById('soc_event').value = socDefaultEvent(kind, item);
+  document.getElementById('soc_preview').innerHTML = '';
+  socPreviewData = null;
+}
+
+async function loadSocialStatus() {
+  const el = document.getElementById('soc_status');
+  try {
+    const s = await api('/api/social/status');
+    const warn = !s.previewReady
+      ? `<div style="flex-basis:100%;background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.4);color:var(--degraded);border-radius:10px;padding:12px 16px;font-size:13px">Previews need these Worker variables first: <b>${esc(s.missingForPreview.join(', '))}</b>.</div>` : '';
+    el.innerHTML = warn + Object.entries(s.platforms).map(([key, p]) => {
+      const l = p.last;
+      let last = '<span style="color:var(--faint)">No posts yet.</span>';
+      if (l) {
+        const what = `${esc(l.title || '')} (${esc(SOC_EVENT_LABELS[l.type] || l.type || '')})`;
+        last = l.ok
+          ? `<span style="color:var(--operational)">Last post worked${l.auto ? ' (automatic)' : ' (manual)'}</span><br><span style="color:var(--muted)">${what}, ${fmtTime(l.at)}</span>`
+          : `<span style="color:var(--critical)"><b>Last ${l.auto ? 'automatic' : 'manual'} post failed</b></span><br><span style="color:var(--muted)">${what}, ${fmtTime(l.at)}</span><br><span style="color:var(--critical)">${esc(l.error || '')}</span>`;
       }
-      try { Object.assign(sms, await MetroAuth.api('/api/sms')); } catch (e) { console.warn(e); }
-      showSignedIn();
-      loadApp();
-      if (!me.email) msg('err', 'Your account has no email address. Add one in your City Metro account settings, then reload this page.');
-    } catch (e) {
-      handleError(e);
-      if (e.code !== 'AUTH') showSignedOut();
-    }
-  })();
+      const state = p.configured
+        ? '<span class="badge badge-completed">Ready</span>'
+        : `<span class="badge badge-scheduled" title="Missing: ${esc(p.missing.join(', '))}">Not set up</span>`;
+      return `<div style="flex:1;min-width:230px;background:var(--surface);border:1px solid ${l && !l.ok ? 'rgba(239,68,68,.45)' : 'var(--border)'};border-radius:12px;padding:14px 16px;font-size:12px;line-height:1.5">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:14px">${esc(p.name)}</b>${state}</div>
+        ${p.configured ? '' : `<div style="color:var(--degraded);margin-bottom:6px">Missing: ${esc(p.missing.join(', '))}</div>`}${last}</div>`;
+    }).join('');
+  } catch (e) { el.innerHTML = ''; }
+}
+
+async function socGeneratePreview() {
+  const { kind, id } = socSelected();
+  const event = document.getElementById('soc_event').value;
+  const btn = document.getElementById('soc_gen');
+  btn.disabled = true; btn.textContent = 'Drawing the image…';
+  const out = document.getElementById('soc_preview');
+  out.innerHTML = '';
+  try {
+    const r = await api('/api/social/preview', 'POST', { kind, id, event });
+    socPreviewData = { kind, id, event, can: r.can };
+    const postBtn = (key, label) => `<button class="btn btn-blue" id="soc_post_${key}" onclick="socPost('${key}')" ${r.can[key] ? '' : 'disabled title="Not set up yet"'}>${label}</button>`;
+    const anyCan = Object.values(r.can).some(Boolean);
+    out.innerHTML = `
+      <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-top:20px">
+        <div>
+          <img src="${esc(r.imageUrl)}" alt="Post preview" style="width:340px;max-width:100%;border-radius:12px;border:1px solid var(--border);display:block"
+               onerror="this.outerHTML='<div style=&quot;width:340px;padding:24px;border:1px dashed var(--border);border-radius:12px;color:var(--critical);font-size:13px&quot;>The image could not be loaded. Check the Worker logs.</div>'">
+          <a href="${esc(r.imageUrl)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm" style="margin-top:10px;text-decoration:none">Open full-size image</a>
+        </div>
+        <div style="flex:1;min-width:290px">
+          <label class="form-label">Instagram caption (you can edit it)</label>
+          <textarea class="form-input" id="soc_cap_ig" rows="8" oninput="document.getElementById('soc_cnt_ig').textContent=this.value.length">${esc(r.captions.instagram)}</textarea>
+          <div style="font-size:12px;color:var(--faint);margin:4px 0 14px"><span id="soc_cnt_ig">${r.captions.instagram.length}</span> / 2200 characters
+            · <a href="#" onclick="socCopy('soc_cap_ig');return false" style="color:var(--accent)">Copy</a></div>
+          <label class="form-label">Mastodon caption (you can edit it)</label>
+          <textarea class="form-input" id="soc_cap_masto" rows="6" oninput="document.getElementById('soc_cnt_masto').textContent=this.value.length">${esc(r.captions.mastodon)}</textarea>
+          <div style="font-size:12px;color:var(--faint);margin:4px 0 14px"><span id="soc_cnt_masto">${r.captions.mastodon.length}</span> / ${r.mastodonMax} characters
+            · <a href="#" onclick="socCopy('soc_cap_masto');return false" style="color:var(--accent)">Copy</a></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            ${postBtn('instagram', 'Post to Instagram')}${postBtn('mastodon', 'Post to Mastodon')}
+            <button class="btn btn-blue" id="soc_post_all" onclick="socPost('all')" ${anyCan ? '' : 'disabled'} style="background:var(--operational);color:#04210f">Post to all that are set up</button>
+          </div>
+          <div id="soc_result" style="margin-top:14px"></div>
+        </div>
+      </div>`;
+  } catch (e) {
+    out.innerHTML = `<div style="margin-top:16px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:var(--critical);border-radius:10px;padding:12px 16px;font-size:13px">${esc(e.message)}</div>`;
+  }
+  btn.disabled = false; btn.textContent = 'Generate preview';
+}
+
+function socCopy(id) {
+  const text = document.getElementById(id).value;
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+    () => toast('Caption copied', 'success'), () => toast('Select the text and copy it by hand', 'error'));
+}
+
+async function socPost(platform) {
+  if (!socPreviewData) return;
+  const where = platform === 'all' ? 'every platform that is set up' : SOC_NAMES[platform];
+  if (!confirm(`Post this to ${where} now? It goes public immediately.`)) return;
+  const buttons = [...document.querySelectorAll('#soc_preview [id^="soc_post_"]')];
+  const res = document.getElementById('soc_result');
+  buttons.forEach(b => { b.disabled = true; });
+  res.innerHTML = '<span style="color:var(--muted);font-size:13px">Posting…</span>';
+  try {
+    const r = await api('/api/social/post', 'POST', {
+      kind: socPreviewData.kind, id: socPreviewData.id, event: socPreviewData.event, platform,
+      captions: { instagram: document.getElementById('soc_cap_ig').value, mastodon: document.getElementById('soc_cap_masto').value },
+    });
+    const rows = Object.entries(r.results).map(([key, x]) => x.ok
+      ? `<div style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:var(--operational);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:8px"><b>${SOC_NAMES[key]}:</b> posted${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:inherit">open the post</a>` : ''}</div>`
+      : `<div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:var(--critical);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:8px"><b>${SOC_NAMES[key]} failed</b><br>${esc(x.error)}</div>`).join('');
+    const failed = Object.values(r.results).some(x => !x.ok);
+    res.innerHTML = rows + (failed ? '<div style="color:var(--muted);font-size:12px">Use "Open full-size image" and "Copy" to post it by hand in the app instead.</div>' : '');
+    toast(failed ? 'Some posts failed, see details' : 'Posted', failed ? 'error' : 'success');
+  } catch (e) {
+    res.innerHTML = `<div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:var(--critical);border-radius:10px;padding:12px 16px;font-size:13px">${esc(e.message)}</div>`;
+  }
+  // re-enable the buttons for the platforms that are set up
+  (socPreviewData.can ? Object.entries(socPreviewData.can) : []).forEach(([k, can]) => { const b = document.getElementById('soc_post_' + k); if (b) b.disabled = !can; });
+  const all = document.getElementById('soc_post_all'); if (all) all.disabled = !Object.values(socPreviewData.can || {}).some(Boolean);
+  loadSocialStatus();
+}
+
+// A second click (or tap) while a save is still running must not send the request again,
+// otherwise the same incident, maintenance window or subscriber is created twice.
+function once(fn) { let busy = false; return async (...a) => { if (busy) return; busy = true; try { return await fn(...a); } finally { busy = false; } }; }
+saveIncident = once(saveIncident);
+saveMaintenance = once(saveMaintenance);
+saveSubscriber = once(saveSubscriber);
+saveLines = once(saveLines);
+saveAdvisory = once(saveAdvisory);
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type = 'default') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 3000);
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function fmtTime(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function toLocalDT(iso) {
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 </script>
 </body>
 </html>
