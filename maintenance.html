@@ -9,10 +9,6 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Helvetica Neue,Helvetica,Arial,sans-serif;background:#f3f3f3;color:#1a1a1a;min-height:100vh}
-  header{background:#0f172a;height:60px;display:flex;align-items:center;padding:0 20px;gap:12px}
-  .hdr-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
-  .hdr-logo img{width:36px;height:36px;object-fit:contain;filter:invert(1)}
-  .hdr-title{color:#fff;font-size:20px;font-weight:700}
   .back-bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 20px}
   .back-link{font-size:14px;color:#3b82f6;text-decoration:none}
   .back-link:hover{text-decoration:underline}
@@ -47,12 +43,8 @@
 </style>
 </head>
 <body>
-<header>
-  <a href="/" class="hdr-logo">
-    <img src="https://alerts.citymetro.xyz/logo.png" alt="City Metro">
-    <span class="hdr-title">Alerts</span>
-  </a>
-</header>
+<script src="/site.js"></script>
+
 <div class="back-bar">
   <a href="index.html" class="back-link">‹ Back to Alerts</a>
 </div>
@@ -85,11 +77,7 @@ async function load(){
     const m=maintenance.find(x=>x.id===id);
     if(!m){document.getElementById('page').innerHTML='<div class="error-box">Maintenance window not found.</div>';return;}
     document.title=`${m.title} — City Metro Alerts`;
-    const lineMap=Object.fromEntries((lines||[]).map(l=>[l.id,l]));
-    const lineTags=(m.affectedLines||[]).map(lid=>{
-      const l=lineMap[lid];
-      return l?`<span class="line-tag" style="background:${l.color}">${l.name}</span>`:`<span class="line-tag" style="background:#64748b">${lid}</span>`;
-    }).join('');
+    const lineTags=siteLineBadges(m.affectedLines,lines);
     const pct=progress(m);
     const updates=(m.updates||[]).slice().reverse();
     document.getElementById('page').innerHTML=`

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advisory — City Metro Alerts</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  const API_BASE = 'https://api.alerts.citymetro.xyz'.replace(/\/+$/, '');
+</script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Helvetica Neue,Helvetica,Arial,sans-serif;background:#eef3f8;color:#1a1a1a;min-height:100vh}
+
+
+
+  /* ── BACK BAR ── */
+  .back-bar{background:#fff;border-bottom:1px solid #e5e7eb;padding:11px 20px}
+  .back-link{font-size:14px;color:#3b82f6;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+  .back-link:hover{text-decoration:underline}
+
+  /* ── PAGE ── */
+  .page{max-width:680px;margin:0 auto;padding:24px 16px 52px}
+
+  /* ── CARDS ── */
+  .card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:16px}
+  .card-body{padding:20px}
+
+  /* ── LEVEL BAR ── */
+  .level-bar{padding:16px 20px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .level-bar.minor{background:#ca8a04}
+  .level-bar.major{background:#ea580c}
+  .level-bar.critical,.level-bar.emergency{background:#dc2626}
+  .level-name{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+  .status-pill{background:rgba(255,255,255,.25);font-size:12px;font-weight:600;padding:4px 14px;border-radius:999px;text-transform:capitalize;white-space:nowrap}
+
+  /* ── INCIDENT BODY ── */
+  .inc-title{font-size:22px;font-weight:700;line-height:1.3;margin-bottom:10px}
+  .inc-desc{font-size:15px;color:#475569;line-height:1.75}
+
+  /* ── META GRID ── */
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;padding-top:16px;border-top:1px solid #f1f5f9}
+  .meta-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#94a3b8;margin-bottom:4px}
+  .meta-value{font-size:14px;font-weight:600;color:#1a1a1a;line-height:1.5}
+  .line-tag{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;color:#fff;margin:2px 2px 0 0}
+
+  /* ── TIMELINE ── */
+  .timeline-wrap{position:relative;padding-left:28px}
+  .timeline-wrap::before{content:'';position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:#e2e8f0;border-radius:2px}
+  .tl-item{position:relative;margin-bottom:20px}
+  .tl-item:last-child{margin-bottom:0}
+  .tl-item::before{content:'';position:absolute;left:-24px;top:6px;width:12px;height:12px;border-radius:50%;background:#3b82f6;border:2px solid #fff;box-shadow:0 0 0 2px #3b82f6}
+  .tl-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+  .tl-time{font-size:11px;font-family:'JetBrains Mono',monospace;color:#94a3b8}
+  .tl-status{font-size:11px;font-weight:600;padding:2px 10px;border-radius:999px;background:#f1f5f9;color:#475569;text-transform:capitalize;white-space:nowrap}
+  .tl-msg{font-size:14px;color:#334155;line-height:1.65}
+
+  /* ── MISC ── */
+  .section-label{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#94a3b8;margin-bottom:16px;display:block}
+  .back-btn{display:inline-flex;align-items:center;gap:8px;background:#0f172a;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-size:14px;font-weight:600;margin-top:4px;transition:background .15s}
+  .back-btn:hover{background:#1e293b}
+  .loading{text-align:center;padding:64px 20px;color:#94a3b8;font-size:15px}
+  .error-box{background:#fee2e2;border-radius:14px;padding:28px;text-align:center;color:#dc2626;font-size:15px}
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:768px){
+    .meta-grid{grid-template-columns:1fr}
+    .level-bar{gap:8px}
+    .inc-title{font-size:19px}
+  }
+  @media(max-width:480px){
+    .page{padding:16px 12px 48px}
+    .card-body{padding:16px}
+    .inc-title{font-size:17px}
+  }
+</style>
+</head>
+<body>
+
+<script src="/site.js"></script>
+
+<div class="back-bar">
+  <a href="index.html" class="back-link">‹ Back to Alerts</a>
+</div>
+
+<div class="page" id="page">
+  <div class="loading">Loading advisory…</div>
+</div>
+
+<script>
+const advId = new URLSearchParams(location.search).get('id');
+const fmtTime = iso => new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'});
+
+async function load(){
+  const page = document.getElementById('page');
+  try{
+    const [list, lines] = await Promise.all([
+      fetch(`${API_BASE}/api/advisories`).then(r=>r.json()),
+      fetch(`${API_BASE}/api/lines`).then(r=>r.json()),
+    ]);
+    const a = list.find(x=>x.id===advId);
+    if(!a){ page.innerHTML='<div class="error-box">Advisory not found.</div>'; return; }
+    document.title = `${a.title} — City Metro Alerts`;
+    const state = Date.parse(a.endTime)<=Date.now() ? 'Ended' : Date.parse(a.startTime)>Date.now() ? 'Upcoming' : 'Active';
+    page.innerHTML = `
+      <div class="card">
+        <div class="level-bar" style="background:#2563eb">
+          <span class="level-name">${siteEsc(a.category)}</span>
+          <span class="status-pill">${state}</span>
+        </div>
+        <div class="card-body">
+          <div class="inc-title">${siteEsc(a.title)}</div>
+          <div class="inc-desc" style="white-space:pre-line">${siteEsc(a.description)}</div>
+          <div class="meta-grid">
+            <div><div class="meta-label">Starts</div><div class="meta-value">${fmtTime(a.startTime)}</div></div>
+            <div><div class="meta-label">Ends</div><div class="meta-value">${fmtTime(a.endTime)}</div></div>
+            <div><div class="meta-label">Lines</div><div class="meta-value">${siteLineBadges(a.affectedLines, lines) || '—'}</div></div>
+            <div><div class="meta-label">Stations</div><div class="meta-value">${siteEsc((a.affectedWaypoints||[]).join(', ')) || '—'}</div></div>
+          </div>
+        </div>
+      </div>
+      <a href="index.html" class="back-btn">← Back to Status Page</a>`;
+  } catch(e){
+    page.innerHTML = '<div class="error-box">Could not load this advisory. Try again shortly.</div>';
+  }
+}
+load();
+</script>
+</body>
+</html>
