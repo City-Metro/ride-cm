@@ -3,36 +3,35 @@
 //  EDIT YOUR LINKS BELOW. Nothing else in this file needs to change.
 //
 //  A plain link:  { label: 'Home', url: 'https://...' }
-//  A dropdown:    { label: 'Ride', links: [ ['Name', 'https://...'], ... ] }
+//  A dropdown:    { label: 'About', links: [ ['Name', 'https://...'], ... ] }
+//  Both:          add url to a dropdown. The name opens the page, the arrow opens the list.
 // ─────────────────────────────────────────────────────────────────────────────
 const SITE_MENU = [
   { label: 'Home', url: 'https://citymetro.xyz' },
   { label: 'About', links: [
     ['Contact', 'https://citymetro.xyz/contact'],
-    ['Rail and Bus Lines', 'https://citymetro.xyz/rail-and-bus-lines/'],
+    ['Rail and Bus Lines', 'https://citymetro.xyz/lines'],
     ['City Metro Shop', 'https://shop.citymetro.xyz'],
     ['Transit Museum', 'https://citymetro.xyz/transit-museum'],
     ['City Metro Support', 'https://support.citymetro.xyz'],
-    ['Republic State Railways', '#'],
+    ['Republic State Railways', 'https://rsr.citymetro.xyz'],
     ['City MetroLink', 'https://metrolink.citymetro.xyz'],
-    ['Advertising, Sponsorships & Filming', 'https://citymetro.xyz/advertising-sponsorships-filming'],
   ]},
-  { label: 'Fares', links: [
+  { label: 'Fares', url: 'https://citymetro.xyz/fares', links: [
     ['Fares', 'https://citymetro.xyz/fares'],
+    ['MyBrickPass', 'https://mybrickpass.citymetro.xyz'],
   ]},
-  { label: 'Ride', links: [
-    ['Arrivals', 'https://livearrivals.citymetro.xyz'],
+  { label: 'Ride', url: 'https://citymetro.xyz/ride', links: [
     ['Metro Map', 'https://map.citymetro.xyz'],
     ['Trip Planner', 'https://trip-planner.citymetro.xyz'],
     ['Transit Alerts', '/'],
   ]},
-  { label: 'Safety', links: [
+  { label: 'Safety', url: 'https://citymetro.xyz/safety', links: [
     ['Transit Police', 'https://police.citymetro.xyz'],
-    ['Lego City Police', 'https://lcpolice.wordpress.com/'],
-    ["Lego City County Sheriff's Department", 'https://lcsdonline.wordpress.com/'],
+    ['Lego City Police', 'https://lccity.republicstates.xyz/police/home'],
+    ["Lego City County Sheriff's Department", 'https://lccounty.republicstates.xyz/sheriff/home'],
   ]},
 ];
-const SITE_CONTACT = { label: 'Contact Us', url: 'https://citymetro.xyz/contact' };
 const SITE_LOGO = '/logo.png';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -71,6 +70,8 @@ function siteLineBadges(ids, lines) {
   .sh-item{position:relative}
   .sh-top{display:flex;align-items:center;gap:6px;background:none;border:0;padding:8px 4px;font:inherit;font-size:15px;color:#101828;text-decoration:none;cursor:pointer}
   .sh-chev{display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(135deg)}
+  .sh-row{display:flex;align-items:center}
+  .sh-tog{padding:8px 6px}
   .sh-sub{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:240px;padding:8px;background:#fff;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);z-index:110}
   .sh-item.open .sh-sub{display:block}
   .sh-sub a{display:block;padding:9px 14px;border-radius:6px;font-size:14px;color:#101828;text-decoration:none;white-space:nowrap}
@@ -98,6 +99,9 @@ function siteLineBadges(ids, lines) {
     .sh-top .sh-chev{width:11px;height:11px;margin-right:12px;transform:rotate(45deg)}
     .sh-item.open .sh-chev{transform:rotate(135deg)}
     .sh-item.open .sh-top{background:#f4f6fa}
+    .sh-row .sh-link{flex:1;justify-content:flex-start}
+    .sh-row .sh-tog{width:64px;flex-shrink:0;justify-content:flex-end}
+    .sh-item.open .sh-row{background:#f4f6fa}
     .sh-sub{position:static;box-shadow:none;min-width:0;padding:4px 0 8px}
     .sh-sub a{padding:14px 20px;font-size:17px;color:#5b6475;white-space:normal}
     .sh-ctas{flex-direction:column;margin-top:auto;padding-top:16px;flex-shrink:0}
@@ -106,21 +110,23 @@ function siteLineBadges(ids, lines) {
   @media(prefers-reduced-motion:reduce){.sh-burger span{transition:none}}`;
 
   const menu = SITE_MENU.map(m => m.links
-    ? `<div class="sh-item"><button type="button" class="sh-top" aria-expanded="false">${siteEsc(m.label)}<span class="sh-chev" aria-hidden="true"></span></button>
+    ? `<div class="sh-item">${m.url
+        ? `<div class="sh-row"><a class="sh-top sh-link" href="${siteEsc(m.url)}">${siteEsc(m.label)}</a><button type="button" class="sh-top sh-tog" aria-expanded="false" aria-label="Show ${siteEsc(m.label)} menu"><span class="sh-chev" aria-hidden="true"></span></button></div>`
+        : `<button type="button" class="sh-top" aria-expanded="false">${siteEsc(m.label)}<span class="sh-chev" aria-hidden="true"></span></button>`}
         <div class="sh-sub">${m.links.map(([n, u]) => `<a href="${siteEsc(u)}">${siteEsc(n)}</a>`).join('')}</div></div>`
     : `<div class="sh-item"><a class="sh-top" href="${siteEsc(m.url)}">${siteEsc(m.label)}</a></div>`).join('');
 
-  // The portal page gets Sign in / Sign out here; every other page gets a Portal link.
+  // The portal page gets Sign in / Sign out here; every other page gets a Notifications link.
   const account = /\/portal(\.html)?\/?$/.test(location.pathname)
     ? '<button type="button" class="sh-cta" id="authBtn">Sign in</button>'
-    : '<a class="sh-cta" href="/portal">Portal</a>';
+    : '<a class="sh-cta" href="/portal">Notifications</a>';
 
   const me = document.currentScript;
   me.insertAdjacentHTML('beforebegin', `<style>${css}</style>
     <div class="sh-ann" role="status"><span></span><button type="button" class="sh-x" aria-label="Dismiss">×</button></div>
     <header class="sh-hdr">
       <a class="sh-logo" href="/" aria-label="City Metro Alerts home"><img src="${SITE_LOGO}" alt="City Metro"></a>
-      <nav class="sh-nav">${menu}<div class="sh-ctas"><a class="sh-cta" href="${siteEsc(SITE_CONTACT.url)}">${siteEsc(SITE_CONTACT.label)}</a>${account}</div></nav>
+      <nav class="sh-nav">${menu}<div class="sh-ctas">${account}</div></nav>
       <button type="button" class="sh-burger" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
     </header>`);
 
@@ -140,7 +146,7 @@ function siteLineBadges(ids, lines) {
   document.addEventListener('click', e => {
     const btn = e.target.closest('button.sh-top');
     if (!btn) { if (!e.target.closest('.sh-hdr')) closeSubs(); return; }
-    const item = btn.parentElement;
+    const item = btn.closest('.sh-item');
     closeSubs(item);
     btn.setAttribute('aria-expanded', item.classList.toggle('open'));
   });
